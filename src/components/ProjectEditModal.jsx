@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import { normalizeRole, all, hasAnyPermission } from "../utils/navigation";
+import { normalizeRole, hasAnyPermission } from "../utils/navigation";
 
 function ProjectEditModal({ project, me, permissions, onClose, onSaved }) {
   const role=normalizeRole(me.role), management=hasAnyPermission(permissions,["projects.edit","projects.manage_members"]);
@@ -25,14 +25,14 @@ function ProjectEditModal({ project, me, permissions, onClose, onSaved }) {
       <label className="modalField"><span>Project Name *</span><input value={form.name} disabled={!management||loading} onChange={e=>setField("name",e.target.value)}/></label>
       <label className="modalField"><span>Description</span><textarea value={form.description} disabled={loading} onChange={e=>setField("description",e.target.value)}/></label>
       <div className="projectFormGrid">
-        {management?<label className="modalField"><span>Project Lead</span><select value={form.lead_id} disabled={loading} onChange={e=>setField("lead_id",e.target.value)}><option value="">Select project lead</option>{users.map(u=><option key={u.id} value={u.id}>{u.full_name} ({u.employee_id||u.role})</option>)}</select></label>:<label className="modalField"><span>Project Lead</span><input value={project.lead_name||"—"} disabled/></label>}
+        {management?<label className="modalField"><span>Project Lead</span><select value={form.lead_id} disabled={loading} onChange={e=>setField("lead_id",e.target.value)}><option value="">Select project lead</option>{users.map(u=><option key={u.id} value={u.id}>{u.full_name} ({u.employee_id||u.role})</option>)}</select></label>:<label className="modalField"><span>Project Lead</span><input value={project.lead_name||"–"} disabled/></label>}
         <label className="modalField"><span>Current Phase</span><select value={form.status} disabled={loading} onChange={e=>setField("status",e.target.value)}><option>Planning</option><option>Active</option><option>Review</option><option>Completed</option><option>On Hold</option><option>Cancelled</option></select></label>
         <label className="modalField"><span>Start Date</span><input type="date" value={form.start_date} disabled={loading} onChange={e=>setField("start_date",e.target.value)}/></label>
         <label className="modalField"><span>Deadline</span><input type="date" value={form.deadline} disabled={loading} onChange={e=>setField("deadline",e.target.value)}/></label>
         <label className="modalField"><span>Priority</span><select value={form.priority} disabled={loading} onChange={e=>setField("priority",e.target.value)}><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></label>
       </div>
       <div className="projectMembers"><div className="projectMembersHead"><div><span>Project Members</span><small>{form.member_ids.length} selected</small></div></div>
-      <div className="memberChecklist">{(management?users:members).map(u=>management?<label className="memberCheck" key={u.id}><input type="checkbox" checked={form.member_ids.includes(Number(u.id))} disabled={loading} onChange={()=>toggleMember(u.id)}/><span><b>{u.full_name}</b><small>{u.employee_id||"—"} · {u.role}</small></span></label>:<div className="memberCheck readOnlyMember" key={u.id}><span><b>{u.full_name}</b><small>{u.employee_id||"—"} · {u.role}</small></span></div>)}</div></div>
+      <div className="memberChecklist">{(management?users:members).map(u=>management?<label className="memberCheck" key={u.id}><input type="checkbox" checked={form.member_ids.includes(Number(u.id))} disabled={loading} onChange={()=>toggleMember(u.id)}/><span><b>{u.full_name}</b><small>{u.employee_id||"–"} · {u.role}</small></span></label>:<div className="memberCheck readOnlyMember" key={u.id}><span><b>{u.full_name}</b><small>{u.employee_id||"–"} · {u.role}</small></span></div>)}</div></div>
     </div>
     <div className="portalModalActions"><button type="button" className="secondary" onClick={onClose} disabled={saving}>Cancel</button><button type="button" className="primary" onClick={save} disabled={saving||loading}>{saving?"Saving...":"Save Changes"}</button></div>
   </div></div>;

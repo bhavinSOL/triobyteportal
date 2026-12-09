@@ -1,9 +1,10 @@
+import LoadingRows from "./LoadingRows";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 
 import List from "./List";
 function ActivityLogs() {
-  const [rows, setRows] = useState([]);
+  const [rows, setRows] = useState(null);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -22,17 +23,17 @@ function ActivityLogs() {
         });
         setRows(data);
       })
-      .catch((err) => setMessage(err.message || "Unable to load activity."));
+      .catch((err) => { setMessage(err.message || "Unable to load activity."); setRows([]); });
   }, []);
 
   return (
     <div className="activitySection">
       <h2>Employee Login Activity</h2>
       {message && <div className="formMessage error">{message}</div>}
-      <List
+      {rows === null ? <LoadingRows label="Loading activity" /> : <List
         rows={rows}
         fields={["full_name", "employee_id", "role", "login_at", "logout_at", "session_status"]}
-      />
+      />}
     </div>
   );
 }

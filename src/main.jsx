@@ -1,6 +1,11 @@
+import { cachedRecord, invalidateWorkspace, workspacePaths } from "./workspaceCache";
+import AttendanceExport from "./components/AttendanceExport";
+import WorkspaceDashboard from "./components/WorkspaceDashboard";
+import HeaderUtilities from "./components/HeaderUtilities";
+import PortalIcon from "./components/PortalIcon";
+import LoadingRows from "./components/LoadingRows";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import * as I from "lucide-react";
 import { api, getToken, setToken, clearToken } from "./api";
 import "./styles.css";
 
@@ -23,7 +28,7 @@ import Profile from "./components/Profile";
 import ManagementActionTable from "./components/ManagementActionTable";
 import List from "./components/List";
 import Card from "./components/Card";
-import { normalizeRole, buildSidebarGroups, all, hasPermission, hasAnyPermission } from "./utils/navigation";
+import { normalizeRole, buildSidebarGroups, hasPermission, hasAnyPermission } from "./utils/navigation";
 import triobyteLogo from "./Triobyte.jpeg";
 import ResponsiveLayout from "./responsive/ResponsiveLayout";
 import "./responsive/global.css";
@@ -44,6 +49,9 @@ import "./responsive/pages/calendar.css";
 import "./responsive/pages/notifications.css";
 import "./responsive/pages/profile.css";
 import "./responsive/components/overlays.css";
+import "./responsive/tables-compact.css";
+import "./responsive/portal-density.css";
+import "./portal-ui.css";
 
 function EmployeeManagement({ rows, reload, internsOnly, currentRole, currentUserId, permissions }) {
   const [selectedUser, setSelectedUser] = useState(null);
@@ -245,7 +253,7 @@ function EmployeeManagement({ rows, reload, internsOnly, currentRole, currentUse
                 onClick={() => setCreateEmployeeOpen(false)}
                 aria-label="Close"
               >
-                ×
+                Ã—
               </button>
             </div>
             <div className="portalModalBody createEmployeeModalBody">
@@ -266,7 +274,7 @@ function EmployeeManagement({ rows, reload, internsOnly, currentRole, currentUse
             style={{ width: "min(560px, calc(100vw - 32px))", maxWidth: 560 }}
           >
             <div style={{ padding: "22px 24px 18px", borderBottom: "1px solid var(--border)" }}>
-              <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".16em", color: "#25466f", marginBottom: 7 }}>
+              <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".16em", color: "var(--accent)", marginBottom: 7 }}>
                 START OFFBOARDING
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 16, alignItems: "center" }}>
@@ -277,7 +285,7 @@ function EmployeeManagement({ rows, reload, internsOnly, currentRole, currentUse
                   onClick={() => !busy && setOffboardingOpen(false)}
                   aria-label="Close"
                 >
-                  ×
+                  Ã—
                 </button>
               </div>
             </div>
@@ -295,7 +303,7 @@ function EmployeeManagement({ rows, reload, internsOnly, currentRole, currentUse
                   marginBottom: 22,
                 }}
               >
-                ⚠ This will immediately block portal login and mark the company email login as disabled. It does not delete the mailbox.
+                This will immediately block portal login and mark the company email login as disabled. It does not delete the mailbox.
               </div>
 
               <div className="detailGrid" style={{ margin: "0 0 20px" }}>
@@ -308,7 +316,7 @@ function EmployeeManagement({ rows, reload, internsOnly, currentRole, currentUse
                 ].map(([label, value]) => (
                   <div className="detail" key={label}>
                     <small>{label}</small>
-                    <b>{value || "—"}</b>
+                    <b>{value || "â€“"}</b>
                   </div>
                 ))}
               </div>
@@ -431,9 +439,11 @@ const headerPageMap = {
 
 function App() {
   const [me, setMe] = useState(null);
+  const [restoring, setRestoring] = useState(() => Boolean(getToken()));
+  const [sessionError, setSessionError] = useState("");
   const [page, setPage] = useState("Dashboard");
   const [theme, setTheme] = useState(
-    localStorage.getItem("tb_theme") || "dark"
+    localStorage.getItem("tb_theme") || "light"
   );
   const [data, setData] = useState({});
   const [loading, setLoading] = useState(false);
@@ -481,9 +491,12 @@ function App() {
   const [permissions, setPermissions] = useState(null);
 
   async function loadMe() {
+    const token = getToken();
+    setSessionError("");
     try {
       const result = await api("/api/me");
 
+      if (token !== getToken()) return;
       setMe(result);
       try {
         const permissionResult = await api("/api/me/permissions");
@@ -493,15 +506,20 @@ function App() {
       }
       return result;
     } catch (err) {
-      clearToken();
-      setMe(null);
-      throw err;
+      if (getToken() !== token) return;
+      if (err.status === 401 || err.status === 403) {
+        clearToken();
+        setMe(null);
+        throw err;
+      }
+      setSessionError(err.message);
+      return null;
     }
   }
 
   useEffect(() => {
     if (getToken()) {
-      loadMe().catch(() => {});
+      loadMe().catch(() => {}).finally(() => setRestoring(false));
     }
   }, []);
 
@@ -563,71 +581,86 @@ function App() {
   }, [theme]);
 
   const refreshCurrentPage = () => {
+    if (workspacePaths[page]) invalidateWorkspace("/api/" + workspacePaths[page]);
     setReloadKey((key) => key + 1);
   };
 
   useEffect(() => {
     if (!me) return;
 
-    const paths = {
-  Dashboard: "dashboard",
-  Organization: "users",
-  Employees: "users",
-  "Intern Management": "users",
-  Projects: "projects",
-  Tasks: "dashboard",
-  Attendance: "attendance",
-  "Leave Management": "leave",
-  "Daily Work": "daily-work",
-  // Salary: "salary",
-  // Overtime: "overtime",
-  Announcements: "announcements",
-  "Code Management": "repos",
-  Chat: "chat",
-  "Message Monitoring": "chat/monitoring",
-};
+    const path = workspacePaths[page];
 
-    // Chat and Message Monitoring load their own data. Do not call the generic
-    // module endpoints for them; doing so can overwrite loading/data state and
-    // is unnecessary.
-    if (page === "Chat" || page === "Message Monitoring") return;
-
-    const path = paths[page];
-
-    if (!path) return;
+    if (!path) { setLoading(false); return; }
 
     let active = true;
 
-    setLoading(true);
-
-    api("/api/" + path)
-      .then((result) => {
-        if (active) {
-          setData({
-            [page]: result,
-          });
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setData({
-            [page]: [],
-          });
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-
+    const endpoint = "/api/" + path;
+    const cached = cachedRecord(endpoint, getToken());
+    function show(value) {
+      if (active) setData(previous => previous[page] === value ? previous : { [page]: value });
+    }
+    if (cached !== undefined) show(cached);
+    setLoading(cached === undefined);
+    function update() {
+      if (document.hidden) return;
+      api(endpoint).then(show).catch(error => {
+        if (error.status === 403) { show([]); return; }
+        if (active && cached === undefined) setData(previous => previous[page] === undefined ? { [page]: [] } : previous);
+      }).finally(() => { if (active) setLoading(false); });
+    }
+    update();
+    const timer = window.setInterval(update, 60000);
+    window.addEventListener("focus", update);
+    document.addEventListener("visibilitychange", update);
     return () => {
       active = false;
+      clearInterval(timer);
+      window.removeEventListener("focus", update);
+      document.removeEventListener("visibilitychange", update);
     };
   }, [page, me, reloadKey]);
 
 
 
+  useEffect(() => {
+    if (!me || !permissions || me.must_change_password) return;
+    let cancelled = false;
+    const paths = new Set(buildSidebarGroups(me.role, permissions)
+      .flatMap(group => group.items).map(name => workspacePaths[name]).filter(Boolean));
+    async function warmWorkspace() {
+      for (const path of paths) {
+        if (cancelled || !getToken()) break;
+        await api("/api/" + path).catch(() => {});
+      }
+    }
+    warmWorkspace();
+    return () => { cancelled = true; };
+  }, [me, permissions]);
+
+  useEffect(() => {
+    const endSession = () => window.location.reload();
+    function handleStorage(event) {
+      if (event.key === "tb_token" || event.key === null) endSession();
+      if (event.key === "tb_workspace_change" && event.newValue) {
+        try {
+          invalidateWorkspace(JSON.parse(event.newValue).path);
+          setReloadKey(key => key + 1);
+        } catch { /* Ignore invalid notifications from older tabs. */ }
+      }
+    }
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("tb-session-ended", endSession);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("tb-session-ended", endSession);
+    };
+  }, []);
+
+  if (restoring) return <LoadingRows label="Opening workspace" />;
+  if (sessionError && getToken()) return <div className="login"><section className="loginCard" role="alert">
+    <h1>Workspace unavailable</h1><p>{sessionError}</p>
+    <button className="primary" onClick={() => { setRestoring(true); loadMe().catch(() => {}).finally(() => setRestoring(false)); }}>Retry connection</button>
+  </section></div>;
   if (!getToken() || !me) {
     return <Login onLogin={loadMe} />;
   }
@@ -660,14 +693,14 @@ if (requiresPasswordChange) {
   }
 
   const sidebarMenuGroups = buildSidebarGroups(me.role, permissions);
+  const compactRail = !mobileViewport && sidebarCollapsed;
   const activeGroupId = sidebarMenuGroups.find((group) =>
-    group.items.some(([name]) => name === page)
+    group.items.some((name) => name === page)
   )?.id;
 
   return (
-    <div className={`app ${sidebarCollapsed ? "sidebarCollapsed" : ""} ${mobileViewport ? "mobileViewport" : ""} ${mobileSidebarOpen ? "mobileSidebarOpen" : ""}`}>
-      <aside>
-
+    <div className={`app ${compactRail ? "sidebarCollapsed" : ""} ${mobileViewport ? "mobileViewport" : ""} ${mobileSidebarOpen ? "mobileSidebarOpen" : ""}`}>
+      <aside id="portal-sidebar" aria-label="Workspace sidebar">
         <div className="brand">
           <img src={triobyteLogo} className="brandImage" alt="TrioByte" />
           <div className="brandText">
@@ -676,13 +709,12 @@ if (requiresPasswordChange) {
           </div>
         </div>
 
-        <nav className="sidebarNav">
+        <nav className="sidebarNav" aria-label="Main navigation">
           {sidebarMenuGroups.map((group) => {
-            const GroupIcon = I[group.icon] || I.Circle;
+
             const isActiveGroup = group.id === activeGroupId;
-            const isOpen = mobileViewport
-              ? (openSidebarGroups[group.id] ?? isActiveGroup)
-              : (sidebarCollapsed ? false : (openSidebarGroups[group.id] ?? isActiveGroup));
+            const isOpen = compactRail || (openSidebarGroups[group.id] ?? isActiveGroup);
+            const submenuId = "nav-group-" + group.id;
 
             return (
               <div
@@ -698,29 +730,33 @@ if (requiresPasswordChange) {
                       [group.id]: !(current[group.id] ?? isActiveGroup),
                     }))
                   }
+                  aria-controls={submenuId}
                   aria-expanded={isOpen}
                 >
                   <span className="navGroupTitle">
-                    <GroupIcon size={16} />
+                    
                     <span>{group.label}</span>
                   </span>
-                  <I.ChevronDown className="navGroupChevron" size={16} />
+                  <span aria-hidden="true">{isOpen ? "−" : "+"}</span>
                 </button>
 
-                <div className="navSubmenu">
+                <div className="navSubmenu" id={submenuId} hidden={!isOpen}>
                   <div className="navSubmenuInner">
-                    {group.items.map(([name, icon]) => {
-                      const Icon = I[icon] || I.Circle;
+                    {group.items.map((name) => {
+
                       return (
                         <button
                           key={name}
+                          aria-label={name}
+                          title={name}
+                          aria-current={page === name ? "page" : undefined}
                           className={`navSubmenuItem ${page === name ? "active" : ""}`}
                           onClick={() => {
                             setPage(name);
                             closeResponsiveNavigation();
                           }}
                         >
-                          <Icon size={17} />
+                          <PortalIcon name={name} />
                           <span className="navLabel">{name}</span>
                         </button>
                       );
@@ -749,13 +785,15 @@ if (requiresPasswordChange) {
             className="logout"
             onClick={logout}
           >
-            <I.LogOut size={17} />
+            Sign out
           </button>
         </div>
       </aside>
 
       <ResponsiveLayout
-        mobileOpen={mobileViewport ? mobileSidebarOpen : false}
+        expanded={mobileViewport ? mobileSidebarOpen : !sidebarCollapsed}
+        mobileOpen={mobileViewport && mobileSidebarOpen}
+        mobile={mobileViewport}
         onToggle={toggleResponsiveNavigation}
         onClose={closeResponsiveNavigation}
       />
@@ -769,22 +807,8 @@ if (requiresPasswordChange) {
           </span>
 
           <div className="headerActions">
-            <div className="themeQuickSwitch" aria-label="Theme">
-              {["light", "dark", "accent"].map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  className={theme === item ? "active" : ""}
-                  onClick={() => {
-                    setTheme(item);
-                    localStorage.setItem("tb_theme", item);
-                  }}
-                  title={item[0].toUpperCase() + item.slice(1)}
-                >
-                  {item === "light" ? <I.Sun size={15} /> : item === "dark" ? <I.Moon size={15} /> : <I.Sparkles size={15} />}
-                </button>
-              ))}
-            </div>
+            <HeaderUtilities />
+
             <button
               type="button"
               className="headerIconButton"
@@ -792,7 +816,7 @@ if (requiresPasswordChange) {
               aria-label="Search"
               title="Search"
             >
-              <I.Search size={19} />
+              <PortalIcon name="Search" /><span className="headerSearchLabel">Search</span>
             </button>
 
             <button
@@ -802,7 +826,7 @@ if (requiresPasswordChange) {
               aria-label="Notifications"
               title="Notifications"
             >
-              <I.Bell size={19} />
+              <PortalIcon name="Notifications" />
               {unreadCount > 0 && <span className="notificationBadge">{unreadCount > 9 ? "9+" : unreadCount}</span>}
             </button>
 
@@ -839,8 +863,17 @@ if (requiresPasswordChange) {
                       setProfileMenuOpen(false);
                     }}
                   >
-                    <I.UserCircle size={17} />
+                    
                     Profile
+                  </button>
+
+                  <button type="button" role="switch" aria-checked={theme === "dark"}
+                    className="profileThemeSwitch" onClick={() => {
+                      const next = theme === "dark" ? "light" : "dark";
+                      setTheme(next);
+                      localStorage.setItem("tb_theme", next);
+                    }}>
+                    Dark mode <span className="themeTrack" aria-hidden="true" />
                   </button>
 
                   <button
@@ -848,7 +881,7 @@ if (requiresPasswordChange) {
                     className="profileDropdownLogout"
                     onClick={logout}
                   >
-                    <I.LogOut size={17} />
+                    
                     Log out
                   </button>
                 </div>
@@ -878,7 +911,7 @@ if (requiresPasswordChange) {
 
         <section className={`content ${["Chat", "Message Monitoring"].includes(page) ? "contentSpecial" : ""}`}>
           <div className="eyebrow">
-            TRIOBYTE PORTAL
+            {headerSectionMap[page] || "Workspace"}
           </div>
 
           <h1>{page}</h1>
@@ -890,6 +923,8 @@ if (requiresPasswordChange) {
           )}
 
           <Page
+            pages={sidebarMenuGroups.flatMap(group => group.items)}
+            navigate={setPage}
             page={page}
             me={me}
             data={data[page]}
@@ -908,6 +943,8 @@ if (requiresPasswordChange) {
 
 
 function Page({
+  pages,
+  navigate,
   page,
   me,
   data,
@@ -994,24 +1031,10 @@ function Page({
     }
   }
 
+  if (loading && !["Chat", "Message Monitoring", "Profile", "Settings", "Calendar", "Code Management"].includes(page)) return <LoadingRows label={"Loading " + page} />;
+
   if (page === "Dashboard") {
-    const dashboard = data || {};
-
-    return (
-      <>
-        <div className="grid stats">
-          <Card n={dashboard.stats?.team ?? 0} t="Team Members" />
-          <Card n={dashboard.stats?.projects ?? 0} t="Projects" />
-          <Card n={dashboard.stats?.tasks ?? 0} t="Tasks" />
-        </div>
-
-        <h2>Active Projects</h2>
-        <List rows={dashboard.projects || []} fields={["name", "deadline", "status", "progress"]} />
-
-        <h2>Announcements</h2>
-        <List rows={dashboard.announcements || []} fields={["title", "content", "body"]} />
-      </>
-    );
+    return <WorkspaceDashboard dashboard={data} me={me} pages={pages} navigate={navigate} />;
   }
 
   if (page === "Tasks") {
@@ -1082,7 +1105,7 @@ function Page({
           <section className="settingsSection">
             <div className="settingsSectionHeader">
               <div>
-                <span className="settingsIcon">◐</span>
+                
                 <div>
                   <h2>Appearance</h2>
                   <p>Choose how the portal looks for you.</p>
@@ -1092,10 +1115,10 @@ function Page({
 
             <div className="appearanceOptions">
               {[
-                ["light", "☼", "Light", "Bright and clean"],
-                ["dark", "☾", "Dark", "Easy on the eyes"],
-                ["accent", "✦", "Accent", "Use the accent theme"],
-              ].map(([currentTheme, icon, title, description]) => (
+                ["light", "Light", "Bright and clean"],
+                ["dark", "Dark", "Easy on the eyes"],
+                ["accent", "Accent", "Use the accent theme"],
+              ].map(([currentTheme, title, description]) => (
                 <button
                   key={currentTheme}
                   className={`appearanceOption ${theme === currentTheme ? "selected" : ""}`}
@@ -1104,12 +1127,12 @@ function Page({
                     localStorage.setItem("tb_theme", currentTheme);
                   }}
                 >
-                  <span className="appearanceIcon">{icon}</span>
+                  
                   <span>
                     <strong>{title}</strong>
                     <small>{description}</small>
                   </span>
-                  {theme === currentTheme && <span className="appearanceCheck">✓</span>}
+                  {theme === currentTheme && <small>Selected</small>}
                 </button>
               ))}
             </div>
@@ -1125,7 +1148,7 @@ function Page({
               }}
             >
               <span className="securityTriggerLeft">
-                <span className="settingsIcon">♙</span>
+                
                 <span>
                   <strong>Security</strong>
                   <small>Change your company portal password</small>
@@ -1133,14 +1156,14 @@ function Page({
               </span>
               <span className="securityTriggerRight">
                 <span>{securityOpen ? "Close" : "Change password"}</span>
-                <span className="chevron">{securityOpen ? "⌃" : "›"}</span>
+                <span className="chevron">{securityOpen ? "âŒƒ" : "â€º"}</span>
               </span>
             </button>
 
             {securityOpen && (
               <div className="securityPanel">
                 <div className="securityPanelIntro">
-                  <div className="securityBadge">🔒</div>
+                  
                   <div>
                     <h3>Update your password</h3>
                     <p>Enter your current password, then choose a new password for your account.</p>
@@ -1233,7 +1256,7 @@ function Page({
           </div>
         ) : (
           <div className="card" style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <table className="organizationTable" style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr>
                   {["Employee", "Employee ID", "Department", "Designation", "Status"].map((heading) => (
@@ -1260,16 +1283,16 @@ function Page({
                   return (
                     <tr key={employee.id || employee.employee_id}>
                       <td style={{ padding: "14px", borderBottom: "1px solid var(--border-soft)", fontWeight: 700 }}>
-                        {employee.full_name || "—"}
+                        {employee.full_name || "â€“"}
                       </td>
                       <td style={{ padding: "14px", borderBottom: "1px solid var(--border-soft)" }}>
-                        {employee.employee_id || "—"}
+                        {employee.employee_id || "â€“"}
                       </td>
                       <td style={{ padding: "14px", borderBottom: "1px solid var(--border-soft)" }}>
-                        {employee.department || "—"}
+                        {employee.department || "â€“"}
                       </td>
                       <td style={{ padding: "14px", borderBottom: "1px solid var(--border-soft)" }}>
-                        {employee.designation || employee.role || "—"}
+                        {employee.designation || employee.role || "â€“"}
                       </td>
                       <td style={{ padding: "14px", borderBottom: "1px solid var(--border-soft)" }}>
                         <span
@@ -1278,7 +1301,7 @@ function Page({
                             alignItems: "center",
                             gap: 7,
                             fontWeight: 700,
-                            color: active ? "#16804a" : "#b42318",
+                            color: active ? "var(--good-text)" : "var(--bad-text)",
                           }}
                         >
                           <span
@@ -1405,6 +1428,9 @@ function Page({
               : `${rows.length} record(s)`}
           </p>
 
+          {page === "Attendance" && hasAnyPermission(permissions, ["attendance.view_all", "attendance.view_own"]) && (
+            <AttendanceExport me={me} permissions={permissions} canSelect={hasPermission(permissions, "attendance.view_all")} />
+          )}
           {page === "Projects" && hasPermission(permissions, "projects.create") && (
   <button
     className="primary"
@@ -1491,7 +1517,7 @@ function Page({
       <h2>{page}</h2>
 
       <p>
-        This functional demo module is ready.
+        This page is unavailable.
       </p>
     </div>
   );

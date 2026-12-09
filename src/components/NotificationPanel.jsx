@@ -1,5 +1,5 @@
+import LoadingRows from "./LoadingRows";
 import { useEffect, useState } from "react";
-import * as I from "lucide-react";
 import { api } from "../api";
 
 function getNotificationPage(item) {
@@ -22,7 +22,10 @@ function NotificationPanel({ open, onClose, onUnreadChange, onNavigate }) {
   const [items, setItems] = useState([]);
   const [message, setMessage] = useState("");
 
+  const [loading, setLoading] = useState(true);
+
   async function load() {
+    setLoading(true);
     try {
       const result = await api("/api/notifications");
       const rows = Array.isArray(result.notifications) ? result.notifications : [];
@@ -31,6 +34,8 @@ function NotificationPanel({ open, onClose, onUnreadChange, onNavigate }) {
       setMessage("");
     } catch (err) {
       setMessage(err.message || "Unable to load notifications.");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -77,7 +82,7 @@ function NotificationPanel({ open, onClose, onUnreadChange, onNavigate }) {
           <div className="notificationHeadActions">
             <button type="button" onClick={markAll}>Mark all read</button>
             <button type="button" className="notificationClose" onClick={onClose} aria-label="Close">
-              <I.X size={18} />
+              ×
             </button>
           </div>
         </div>
@@ -85,7 +90,8 @@ function NotificationPanel({ open, onClose, onUnreadChange, onNavigate }) {
         {message && <div className="formMessage error">{message}</div>}
 
         <div className="notificationList">
-          {!items.length && <div className="globalSearchEmpty">No notifications yet.</div>}
+          {loading && <LoadingRows label="Loading notifications" />}
+          {!loading && !items.length && <div className="globalSearchEmpty">No notifications yet.</div>}
 
           {items.map((item) => (
             <button

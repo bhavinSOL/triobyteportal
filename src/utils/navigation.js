@@ -1,22 +1,22 @@
 export const all = [
-  ["Dashboard", "LayoutDashboard"],
-  ["Employees", "Users"],
-  ["Intern Management", "GraduationCap"],
-  ["Projects", "FolderKanban"],
-  ["Tasks", "ListChecks"],
-  ["Attendance", "CalendarDays"],
-  ["Leave Management", "Umbrella"],
-  ["Daily Work", "ClipboardList"],
-  ["Code Management", "GitBranch"],
-  ["Chat", "MessagesSquare"],
-  ["Message Monitoring", "Eye"],
-  // ["Salary", "Banknote"],
-  // ["Overtime", "Timer"],
-  ["Announcements", "Megaphone"],
-  ["Calendar", "Calendar"],
-  ["Organization", "Network"],
-  ["Profile", "CircleUser"],
-  ["Settings", "Settings"],
+  "Dashboard",
+  "Employees",
+  "Intern Management",
+  "Projects",
+  "Tasks",
+  "Attendance",
+  "Leave Management",
+  "Daily Work",
+  "Code Management",
+  "Chat",
+  "Message Monitoring",
+  // "Salary",
+  // "Overtime",
+  "Announcements",
+  "Calendar",
+  "Organization",
+  "Profile",
+  "Settings",
 ];
 
 export function normalizeRole(role) {
@@ -80,44 +80,38 @@ export function allowed(role) {
   ];
 }
 
-  return all.filter(([name]) => items.includes(name));
+  return all.filter((name) => items.includes(name));
 }
 
 const sidebarGroups = [
   {
     id: "workspace",
     label: "Workspace",
-    icon: "LayoutGrid",
     items: ["Dashboard", "Projects", "Tasks", "Chat", "Calendar"],
   },
   {
     id: "people",
     label: "People",
-    icon: "Users",
     items: ["Employees", "Intern Management", "Attendance", "Leave Management", "Daily Work"],
   },
   {
     id: "admin",
     label: "Admin",
-    icon: "ShieldCheck",
     items: ["Message Monitoring"],
   },
   {
     id: "company",
     label: "Company",
-    icon: "Building2",
     items: ["Announcements", "Organization"],
   },
   {
     id: "tools",
     label: "Tools",
-    icon: "Wrench",
     items: ["Code Management"],
   },
   {
     id: "account",
     label: "Account",
-    icon: "CircleUser",
     items: ["Profile", "Settings"],
   },
 ];
@@ -145,7 +139,7 @@ const pagePermissions = {
 };
 
 export function buildSidebarGroups(role, permissions = null) {
-  const allowedNames = new Set(allowed(role).map(([name]) => name));
+  const allowedNames = new Set(allowed(role));
   const permissionSet = permissions ? new Set(permissions.filter((p) => p.access === "ALLOW").map((p) => p.permission_key)) : null;
 
   return sidebarGroups
@@ -159,9 +153,7 @@ export function buildSidebarGroups(role, permissions = null) {
           name === "Settings" ||
           !permissionSet ||
           (pagePermissions[name] || []).some((key) => permissionSet.has(key))
-        )
-        .map((name) => all.find(([itemName]) => itemName === name))
-        .filter(Boolean),
+        ),
     }))
     .filter((group) => group.items.length > 0);
 }

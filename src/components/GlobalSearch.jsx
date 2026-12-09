@@ -1,5 +1,5 @@
+import LoadingRows from "./LoadingRows";
 import { useEffect, useRef, useState } from "react";
-import * as I from "lucide-react";
 import { api } from "../api";
 
 function GlobalSearch({ open, onClose, onSelect }) {
@@ -76,7 +76,7 @@ function GlobalSearch({ open, onClose, onSelect }) {
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="globalSearchInputWrap">
-          <I.Search size={20} />
+          
           <input
             ref={inputRef}
             value={query}
@@ -85,7 +85,7 @@ function GlobalSearch({ open, onClose, onSelect }) {
             aria-label="Search the portal"
           />
           <button type="button" onClick={onClose} aria-label="Close search">
-            <I.X size={19} />
+            ×
           </button>
         </div>
 
@@ -98,29 +98,22 @@ function GlobalSearch({ open, onClose, onSelect }) {
         </div>
 
         <div className="globalSearchResults">
-          {results.map((result) => {
-            const Icon =
-              result.type === "Employee" ? I.User :
-              result.type === "Project" ? I.FolderKanban :
-              result.type === "Task" ? I.ListChecks :
-              I.Megaphone;
-
-            return (
+          {loading && <LoadingRows label="Searching records" />}
+          {!loading && results.map((result) => (
               <button
                 type="button"
                 className="globalSearchResult"
                 key={result.id}
                 onClick={() => onSelect(result)}
               >
-                <span className="globalSearchResultIcon"><Icon size={18} /></span>
+                
                 <span className="globalSearchResultText">
                   <b>{result.title}</b>
                   {result.subtitle && <small>{result.subtitle}</small>}
                 </span>
                 <span className="globalSearchType">{result.type}</span>
               </button>
-            );
-          })}
+          ))}
 
           {!loading && !results.length && (
             <div className="globalSearchEmpty">

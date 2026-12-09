@@ -1,11 +1,61 @@
-import { api } from "../api";
-import { normalizeRole, hasPermission, hasAnyPermission } from "../utils/navigation";
+import { useState } from "react";
+import { hasPermission } from "../utils/navigation";
 
-function ProjectsTable({ rows, me, onEdit, onNextPhase, movingId, permissions }) {
-  const role=normalizeRole(me.role), management=hasAnyPermission(permissions,["projects.edit","projects.manage_members","projects.create"]);
-  const fields=["name","description","lead_name","member_count","start_date","deadline","status","priority"];
-  if(!rows.length)return <div className="card empty">No data available.</div>;
-  return <div className="card tableWrap"><table className="projectsTable"><thead><tr>{fields.map(f=><th key={f}>{f.replaceAll("_"," ")}</th>)}<th>Progress</th><th>Actions</th></tr></thead><tbody>{rows.map(p=>{const progress=Math.max(0,Math.min(100,Number(p.progress||0)));const canEdit=(management||Number(p.lead_id)===Number(me.id)) && hasPermission(permissions,"projects.edit");const final=p.status==="Completed"; const canNextPhase=hasPermission(permissions,"projects.change_phase");return <tr key={p.id}>{fields.map(f=><td key={f}>{String(p[f]??"—")}</td>)}<td><div className="tableProgress"><div className="tableProgressTop"><span>{progress}%</span></div><div className="tableProgressTrack"><div className="tableProgressFill" style={{width:`${progress}%`}}/></div></div></td><td><div className="projectActions">{canEdit&&<button type="button" className="secondary smallAction" onClick={()=>onEdit(p)}>Edit</button>}{!final&&canNextPhase&&<button type="button" className="primary smallAction" disabled={progress<100||movingId===p.id} onClick={()=>onNextPhase(p)}>{movingId===p.id?"Moving...":"Next Phase"}</button>}{progress===100&&!final&&<small className="phaseReady">Ready</small>}{final&&<small className="phaseComplete">Final phase</small>}</div></td></tr>})}</tbody></table></div>;
+const columns = [
+  ["name", "Project"], ["description", "Description"], ["lead_name", "Lead"],
+  ["member_count", "Members"], ["start_date", "Start"], ["deadline", "Deadline"],
+  ["status", "Status"], ["priority", "Priority"]
+];
+
+export default function ProjectsTable({ rows, onEdit, onNextPhase, movingId, permissions }) {
+  const [query, setQuery] = useState("");
+  const canEdit = Boolean(onEdit && hasPermission(permissions, "projects.edit"));
+  const canAdvance = Boolean(onNextPhase && hasPermission(permissions, "projects.change_phase"));
+  const term = query.trim().toLowerCase();
+  const matches = rows.filter(project => columns.some(([key]) =>
+    String(project[key] ?? "").toLowerCase().includes(term)
+  ));
+
+  if (!rows.length) return <div className="card empty">No projects available.</div>;
+
+  return (
+    <section aria-label="Project list" className="projectRecords">
+      <label className="projectFilter">Filter projects
+        <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Project, lead or status" />
+      </label>
+      <div className="card tableWrap" tabIndex={0} role="region" aria-label="Project records">
+        <table className="projectsTable">
+          <thead><tr>
+            {columns.map(([key, title]) => <th scope="col" key={key}>{title}</th>)}
+            <th scope="col">Progress</th>
+            {(canEdit || canAdvance) && <th scope="col">Actions</th>}
+          </tr></thead>
+          <tbody>
+            {matches.map(project => {
+              const progress = Math.max(0, Math.min(100, Number(project.progress) || 0));
+              const completed = project.status === "Completed";
+              return (
+                <tr key={project.id}>
+                  {columns.map(([key]) => <td key={key}>{String(project[key] ?? "–")}</td>)}
+                  <td><div className="tableProgress">
+                    <div className="tableProgressTop">{progress}%</div>
+                    <div className="tableProgressTrack"><div className="tableProgressFill" style={{width: progress + "%"}} /></div>
+                    {progress === 100 && <small>{completed ? "Final phase" : "Ready"}</small>}
+                  </div></td>
+                  {(canEdit || canAdvance) && <td><div className="projectActions">
+                    {canEdit && <button type="button" className="secondary smallAction" onClick={() => onEdit(project)}>Edit</button>}
+                    {canAdvance && !completed && <button type="button" className="primary smallAction"
+                      disabled={progress < 100 || movingId === project.id} onClick={() => onNextPhase(project)}>
+                      {movingId === project.id ? "Moving..." : "Next Phase"}
+                    </button>}
+                  </div></td>}
+                </tr>
+              );
+            })}
+            {!matches.length && <tr><td colSpan={columns.length + 1 + Number(canEdit || canAdvance)}>No matching projects.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
 }
-
-export default ProjectsTable;

@@ -1,22 +1,25 @@
+import PortalIcon from "../components/PortalIcon";
 import React from "react";
-import { Menu, X } from "lucide-react";
 
 /**
  * Responsive navigation controls only.
  * Page navigation and business logic stay in main.jsx.
  */
-export default function ResponsiveLayout({ mobileOpen, onToggle, onClose }) {
+export default function ResponsiveLayout({ mobile, mobileOpen, expanded, onToggle, onClose }) {
+  const label = mobile ? (expanded ? "Close navigation" : "Open navigation")
+    : (expanded ? "Collapse navigation" : "Expand navigation");
   return (
     <>
       <button
         type="button"
         className={`responsiveHamburger ${mobileOpen ? "open" : ""}`}
         onClick={onToggle}
-        aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
-        aria-expanded={mobileOpen}
-        title={mobileOpen ? "Close navigation" : "Open navigation"}
+        aria-label={label}
+        aria-controls="portal-sidebar"
+        aria-expanded={expanded}
+        title={label}
       >
-        {mobileOpen ? <X size={20} strokeWidth={2} /> : <Menu size={20} strokeWidth={2} />}
+        {mobileOpen ? "×" : <PortalIcon name="Menu" />}
       </button>
 
       {mobileOpen && (

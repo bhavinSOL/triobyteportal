@@ -1,9 +1,10 @@
+import LoadingRows from "./LoadingRows";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import "./Profile.css";
 
 function formatDate(value) {
-  if (!value) return "—";
+  if (!value) return "–";
   const d = new Date(`${String(value).slice(0, 10)}T00:00:00`);
   if (Number.isNaN(d.getTime())) return String(value).slice(0, 10);
   return d.toLocaleDateString(undefined, {
@@ -20,13 +21,14 @@ function levelClass(level) {
 }
 
 function display(value) {
-  return value || "—";
+  return value || "–";
 }
 
 export default function Profile({ me, refresh }) {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ type: "", text: "" });
+  const [loadingOverview, setLoadingOverview] = useState(true);
   const [overview, setOverview] = useState({ tasks: [], projects: [] });
 
   const [values, setValues] = useState({
@@ -46,6 +48,7 @@ export default function Profile({ me, refresh }) {
   }, [me]);
 
   async function loadOverview() {
+    setLoadingOverview(true);
     try {
       const data = await api("/api/profile/overview");
       setOverview({
@@ -55,7 +58,7 @@ export default function Profile({ me, refresh }) {
     } catch (error) {
       console.error("PROFILE OVERVIEW ERROR:", error);
       setOverview({ tasks: [], projects: [] });
-    }
+    } finally { setLoadingOverview(false); }
   }
 
   useEffect(() => {
@@ -78,7 +81,7 @@ export default function Profile({ me, refresh }) {
     ? "Permanent"
     : me?.end_date
       ? `Until ${formatDate(me.end_date)}`
-      : "—";
+      : "–";
 
   async function handlePhoto(event) {
     const file = event.target.files?.[0];
@@ -201,8 +204,6 @@ export default function Profile({ me, refresh }) {
     <div className="profilePage profileRedesign">
       <div className="profilePageIntro">
         <div>
-          <span className="profilePageKicker">TRIOBYTE PORTAL</span>
-          <h1>Profile</h1>
           <p>Manage your personal information and view your work details.</p>
         </div>
         {!editing && (
@@ -224,9 +225,7 @@ export default function Profile({ me, refresh }) {
           className={`profileFormMessage ${message.type}`}
           role={message.type === "error" ? "alert" : "status"}
         >
-          <span className="profileMessageIcon">
-            {message.type === "error" ? "!" : "✓"}
-          </span>
+          
           <span>{message.text}</span>
         </div>
       )}
@@ -413,7 +412,7 @@ export default function Profile({ me, refresh }) {
           </div>
 
           <div className="profileOverviewList">
-            {overview.tasks.length ? (
+            {loadingOverview ? <LoadingRows label="Loading deadlines" /> : overview.tasks.length ? (
               overview.tasks.map((task) => (
                 <div className="profileOverviewRow" key={task.id}>
                   <div className="profileOverviewMain">
@@ -437,7 +436,7 @@ export default function Profile({ me, refresh }) {
               ))
             ) : (
               <div className="profileEmptyState">
-                <span>✓</span>
+                
                 <div>
                   <strong>No assigned deadlines</strong>
                   <small>You currently have no task deadlines to display.</small>
@@ -460,7 +459,7 @@ export default function Profile({ me, refresh }) {
           </div>
 
           <div className="profileOverviewList">
-            {overview.projects.length ? (
+            {loadingOverview ? <LoadingRows label="Loading projects" /> : overview.projects.length ? (
               overview.projects.map((project) => (
                 <div className="profileOverviewRow" key={project.id}>
                   <div className="profileOverviewMain">
@@ -487,7 +486,7 @@ export default function Profile({ me, refresh }) {
               ))
             ) : (
               <div className="profileEmptyState">
-                <span>—</span>
+                <span>–</span>
                 <div>
                   <strong>No assigned projects</strong>
                   <small>You currently have no projects to display.</small>

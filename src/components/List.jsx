@@ -63,18 +63,18 @@ function StatusBadge({ row }) {
   const status = getEmploymentStatus(row);
 
   if (status === "OFFBOARDING") {
-    return <span className="statusBadge" style={{ background: "#fff4d6", color: "#8a5a00" }}>Offboarding</span>;
+    return <span className="statusBadge">Offboarding</span>;
   }
 
   if (status === "EXITED") {
-    return <span className="statusBadge" style={{ background: "#fee2e2", color: "#b42318" }}>Exited</span>;
+    return <span className="statusBadge">Exited</span>;
   }
 
   if (row.blocked) {
-    return <span className="statusBadge" style={{ background: "#fee2e2", color: "#b42318" }}>Blocked</span>;
+    return <span className="statusBadge">Blocked</span>;
   }
 
-  return <span className="statusBadge" style={{ background: "#dcfce7", color: "#15803d" }}>Active</span>;
+  return <span className="statusBadge">Active</span>;
 }
 
 function List({
@@ -147,7 +147,7 @@ function List({
                       ) : ["work_date", "from_date", "to_date", "start_date", "end_date", "deadline", "due_date", "date"].includes(field) ? (
                         formatCompanyDate(row[field])
                       ) : (
-                        String(row[field] ?? "—")
+                        String(row[field] ?? "–")
                       )}
                     </td>
                   ))}

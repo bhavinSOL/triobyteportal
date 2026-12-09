@@ -1,5 +1,5 @@
+import LoadingRows from "./LoadingRows";
 import { useEffect, useState } from "react";
-import * as I from "lucide-react";
 import { api } from "../api";
 import { normalizeRole } from "../utils/navigation";
 
@@ -73,7 +73,6 @@ function CompanyCalendar({ me }) {
   const monthLabel = viewDate.toLocaleDateString(undefined, { month: "long", year: "numeric" });
   const selectedLabel = selectedDate.toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
   const subtitle = ["EMPLOYEE", "INTERN"].includes(normalizeRole(me.role)) ? "Your activity, attendance and deadlines" : "Company activity, attendance, work and deadlines";
-  const icons = { login: I.LogIn, attendance: I.CalendarCheck, work: I.ClipboardList, leave: I.Umbrella, project: I.FolderKanban, announcement: I.Megaphone };
 
   return (
     <div className="companyCalendarWrap">
@@ -81,26 +80,25 @@ function CompanyCalendar({ me }) {
         <div className="calendarHeader">
           <div><div className="calendarTitle">{monthLabel}</div><div className="calendarSubtitle">{subtitle}</div></div>
           <div className="calendarControls">
-            <button type="button" onClick={() => setViewDate(new Date(year, month - 1, 1))} aria-label="Previous month"><I.ChevronLeft size={18} /></button>
+            <button type="button" onClick={() => setViewDate(new Date(year, month - 1, 1))} aria-label="Previous month">‹</button>
             <button type="button" className="todayControl" onClick={() => { const d = new Date(); setViewDate(d); setSelectedDate(d); }}>Today</button>
-            <button type="button" onClick={() => setViewDate(new Date(year, month + 1, 1))} aria-label="Next month"><I.ChevronRight size={18} /></button>
+            <button type="button" onClick={() => setViewDate(new Date(year, month + 1, 1))} aria-label="Next month">›</button>
           </div>
         </div>
-        <div className="calendarLegend">{[["attendance","Attendance"],["work","Work log"],["leave","Leave"],["project","Project deadline"],["announcement","Announcement"]].map(([type,label]) => <span key={type}><i className={`legendDot ${type}`} />{label}</span>)}</div>
-        {loading && <div className="calendarLoading">Loading calendar activity…</div>}
+        {loading && <LoadingRows label="Loading calendar activity" />}
         <div className="companyCalendarGrid">
           {["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((day) => <div className="calendarDayName" key={day}>{day}</div>)}
           {cells.map((date) => {
             const dayEvents = eventsFor(date);
             const preview = dayEvents.slice(0, 3);
             const classes = ["companyCalendarDate", date.getMonth() !== month ? "otherMonth" : "", sameDay(date, today) ? "today" : "", sameDay(date, selectedDate) ? "selectedDate" : ""].filter(Boolean).join(" ");
-            return <button type="button" key={date.toISOString()} className={classes} onClick={() => setSelectedDate(date)} title={`${date.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"})}${dayEvents.length ? ` — ${dayEvents.map((e)=>e.title).join(", ")}` : " — No recorded activity"}`}><strong className="dateNumber">{date.getDate()}</strong><div className="calendarEventList">{preview.map((event) => <span key={event.id} className={`calendarEvent ${event.type}`}>{event.title}</span>)}{dayEvents.length > 3 && <span className="moreEvents">+{dayEvents.length - 3} more</span>}</div></button>;
+            return <button type="button" key={date.toISOString()} className={classes} onClick={() => setSelectedDate(date)} title={`${date.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"})}${dayEvents.length ? ` · ${dayEvents.map((e)=>e.title).join(", ")}` : " · No recorded activity"}`}><strong className="dateNumber">{date.getDate()}</strong><div className="calendarEventList">{preview.map((event) => <span key={event.id} className={`calendarEvent ${event.type}`}>{event.type} · {event.title}</span>)}{dayEvents.length > 3 && <span className="moreEvents">+{dayEvents.length - 3} more</span>}</div></button>;
           })}
         </div>
       </div>
       <div className="card calendarDetails">
         <div className="calendarDetailsHead"><div><div className="eyebrow">SELECTED DAY</div><h2>{selectedLabel}</h2></div><span>{selectedEvents.length} activity item{selectedEvents.length === 1 ? "" : "s"}</span></div>
-        {selectedEvents.length ? <div className="activityTimeline">{selectedEvents.map((event) => { const Icon = icons[event.type] || I.CalendarDays; return <div className={`activityItem ${event.type}`} key={event.id}><div className="activityIcon"><Icon size={18} /></div><div className="activityBody"><b>{event.title}</b>{event.description && <p>{event.description}</p>}</div></div>; })}</div> : <div className="calendarEmpty">No recorded activity for this day.</div>}
+        {selectedEvents.length ? <div className="activityTimeline">{selectedEvents.map((event) => { return <div className={`activityItem ${event.type}`} key={event.id}><small className="eventKind">{event.type}</small><div className="activityBody"><b>{event.title}</b>{event.description && <p>{event.description}</p>}</div></div>; })}</div> : <div className="calendarEmpty">No recorded activity for this day.</div>}
       </div>
     </div>
   );

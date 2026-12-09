@@ -1,8 +1,9 @@
+import LoadingRows from "./LoadingRows";
 import React, { useEffect, useMemo, useState } from "react";
 import { api, getToken, API_BASE } from "../api";
 import { hasPermission } from "../utils/navigation";
 function fmtDate(value) {
-  if (!value) return "—";
+  if (!value) return "–";
   return new Date(value).toLocaleString();
 }
 
@@ -13,6 +14,7 @@ function CodeManagement({ me, permissions = [] }) {
   const [selectedProjectId, setSelectedProjectId] = useState(null);
   const [detail, setDetail] = useState(null);
   const [tab, setTab] = useState("files");
+  const [loadingRepos, setLoadingRepos] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState({ type: "", text: "" });
   const [createOpen, setCreateOpen] = useState(false);
@@ -70,6 +72,8 @@ function CodeManagement({ me, permissions = [] }) {
       }
     } catch (err) {
       setNotice({ type: "error", text: err.message || "Unable to load repositories." });
+    } finally {
+      setLoadingRepos(false);
     }
   }
 
@@ -284,7 +288,8 @@ function CodeManagement({ me, permissions = [] }) {
       <div className="codeWorkspace">
         <section className="codeRepoList">
           <div className="codeSectionTitle">Repositories</div>
-          {!selectedProjectId && <div className="codeEmpty">Select a project to view its repository.</div>}
+          {loadingRepos && <LoadingRows label="Loading repositories" />}
+          {!loadingRepos && !selectedProjectId && <div className="codeEmpty">Select a project to view its repository.</div>}
           {selectedProjectId && visibleRepos.length === 0 && <div className="codeEmpty">No repository has been created for this project yet.</div>}
           {visibleRepos.map((repo) => (
             <button
@@ -351,7 +356,7 @@ function CodeManagement({ me, permissions = [] }) {
                             <td><strong>{f.path}</strong></td>
                             <td>{f.mime_type || "file"}</td>
                             <td>{Math.ceil(Number(f.size || 0) / 1024)} KB</td>
-                            <td>v{f.version_no || "—"}</td>
+                            <td>v{f.version_no || "–"}</td>
                             <td><strong>{f.uploaded_by_name || "Unknown"}</strong></td>
                             <td>{fmtDate(f.created_at)}</td>
                             <td>

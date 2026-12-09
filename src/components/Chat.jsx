@@ -1,6 +1,7 @@
+import PortalIcon from "./PortalIcon";
+import LoadingRows from "./LoadingRows";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { io } from "socket.io-client";
-import * as I from "lucide-react";
 import { api, getToken, API_BASE } from "../api";
 import { hasPermission } from "../utils/navigation";
 
@@ -249,7 +250,8 @@ export default function Chat({ me, permissions }) {
   }, [me.id]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    const list = bottomRef.current?.parentElement;
+    if (list) list.scrollTop = list.scrollHeight;
   }, [messages]);
 
   async function startConversation(user) {
@@ -505,24 +507,25 @@ export default function Chat({ me, permissions }) {
             type="button"
             className="chatNewGroupButton"
             onClick={() => setGroupModalOpen(true)}
-            title="Create group"
+            aria-label="Create group" title="Create group"
           >
-            <I.UsersRound size={17} />
-            <span>Group</span>
+            
+            <PortalIcon name="Employees" size={16} /><span>Group</span>
           </button>
         </div>
 
         <div className="chatSearch">
-          <I.Search size={17} />
+          
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search employees or chats" />
         </div>
 
         <div className="chatSectionLabel">Conversations</div>
         <div className="chatConversationList">
+          {loading && <LoadingRows label="Loading conversations" />}
           {filteredConversations.map((item) => (
             <button key={item.id} className={`chatConversation ${Number(selectedId) === Number(item.id) ? "active" : ""}`} onClick={() => { setSelectedId(item.id); setMobileChatView("conversation"); }}>
               <span className={`chatAvatar ${item.conversation_type === "group" ? "group" : ""}`}>
-                {item.conversation_type === "group" ? <I.UsersRound size={17} /> : initials(item.other_user_name)}
+                {initials(item.other_user_name)}
               </span>
               <span className="chatConversationText">
                 <strong>{item.other_user_name}</strong>
@@ -563,12 +566,10 @@ export default function Chat({ me, permissions }) {
                 aria-label="Back to conversations"
                 title="Back to conversations"
               >
-                <I.ArrowLeft size={18} />
+                <PortalIcon name="Back" />
               </button>
               <span className={`chatAvatar ${selectedConversation.conversation_type === "group" ? "group" : ""}`}>
-                {selectedConversation.conversation_type === "group"
-                  ? <I.UsersRound size={18} />
-                  : initials(selectedConversation.other_user_name)}
+                {initials(selectedConversation.other_user_name)}
               </span>
               <div className="chatHeaderIdentity">
                 <h3>{selectedConversation.other_user_name}</h3>
@@ -579,9 +580,9 @@ export default function Chat({ me, permissions }) {
                 </small>
               </div>
               {selectedConversation.conversation_type === "group" && (
-                <button type="button" className="chatGroupInfoButton" onClick={() => setGroupInfoOpen(true)}>
-                  <I.UsersRound size={17} />
-                  <span>Members</span>
+                <button type="button" className="chatGroupInfoButton" aria-label="Group members" title="Group members" onClick={() => setGroupInfoOpen(true)}>
+                  
+                  <PortalIcon name="Employees" size={17} /><span>Members</span>
                 </button>
               )}
             </header>
@@ -589,7 +590,7 @@ export default function Chat({ me, permissions }) {
             {error && <div className="formMessage error chatError">{error}</div>}
 
             <div className="chatMessages">
-              {messagesLoading ? <div className="chatLoading">Loading messages...</div> : messages.length === 0 ? <div className="chatWelcome"><I.MessageCircle size={40} /><h3>No messages yet</h3><p>Start the conversation with {selectedConversation.other_user_name}.</p></div> : messages.map((message, index) => {
+              {messagesLoading ? <LoadingRows label="Loading messages" /> : messages.length === 0 ? <div className="chatWelcome"><h3>No messages yet</h3><p>Start the conversation with {selectedConversation.other_user_name}.</p></div> : messages.map((message, index) => {
                 const own = Number(message.sender_id) === Number(me.id);
                 const previous = messages[index - 1];
                 const showDay = !previous || formatDay(previous.created_at) !== formatDay(message.created_at);
@@ -603,18 +604,18 @@ export default function Chat({ me, permissions }) {
                           <pre className="chatCodeBlock"><code>{message.body || ""}</code></pre>
                         ) : message.message_type === "file" ? (
                           <a className="chatAttachment" href={`${SOCKET_URL}${message.attachment_url || ""}`} target="_blank" rel="noreferrer">
-                            <I.Paperclip size={16} />
+                            
                             <span><strong>{message.attachment_name || "Attachment"}</strong><small>{message.attachment_mime || "File"}</small></span>
                           </a>
                         ) : message.message_type === "voice" ? (
                           <div className="chatVoiceMessage">
-                            <I.Mic size={16} />
+                            
                             <audio controls preload="metadata" src={`${SOCKET_URL}${message.attachment_url || ""}`} />
                           </div>
                         ) : (
                           <div className="chatBody">{message.body}</div>
                         )}
-                        <div className="chatMessageMeta"><span>{formatTime(message.created_at)}</span>{own && <span>{message.read_at ? "Read" : "Sent"}</span>}{canDelete && <button title="Delete message" onClick={() => requestDeleteMessage(message)}><I.Trash2 size={13} /></button>}</div>
+                        <div className="chatMessageMeta"><span>{formatTime(message.created_at)}</span>{own && <span>{message.read_at ? "Read" : "Sent"}</span>}{canDelete && <button title="Delete message" onClick={() => requestDeleteMessage(message)}>Delete</button>}</div>
                       </div>
                     </div>
                   </React.Fragment>
@@ -630,11 +631,11 @@ export default function Chat({ me, permissions }) {
                   <option value="code">Code snippet</option>
                 </select>
                 <input ref={fileInputRef} type="file" className="chatHiddenFileInput" onChange={handleFileSelected} />
-                <button type="button" className="chatComposerIconButton" onClick={() => fileInputRef.current?.click()} disabled={sending || uploading || recording} title="Attach file">
-                  <I.Paperclip size={17} />
+                <button type="button" className="chatComposerIconButton" onClick={() => fileInputRef.current?.click()} disabled={sending || uploading || recording} aria-label="Attach file" title="Attach file">
+                  <PortalIcon name="Attach" />
                 </button>
-                <button type="button" className={`chatComposerIconButton ${recording ? "recording" : ""}`} onClick={toggleRecording} disabled={sending || uploading} title={recording ? "Stop recording" : "Record voice message"}>
-                  <I.Mic size={17} />
+                <button type="button" className={`chatComposerIconButton ${recording ? "recording" : ""}`} onClick={toggleRecording} disabled={sending || uploading} aria-label={recording ? "Stop recording" : "Record voice message"} title={recording ? "Stop recording" : "Record voice message"}>
+                  <PortalIcon name={recording ? "Stop" : "Microphone"} />
                 </button>
               </div>
               {composerType === "code" ? (
@@ -643,12 +644,12 @@ export default function Chat({ me, permissions }) {
                 <input value={body} onChange={(e) => setBody(e.target.value)} maxLength={5000} placeholder={recording ? "Recording voice message..." : "Type a message..."} disabled={sending || uploading || recording} />
               )}
               <button className="primary" type="submit" disabled={!body.trim() || sending || uploading || recording}>
-                <I.Send size={17} />{sending ? "Sending" : "Send"}
+                {sending ? "Sending" : "Send"}
               </button>
             </form>
           </>
         ) : (
-          <div className="chatNoSelection"><I.MessageCircle size={54} /><h2>Select an employee</h2><p>Choose an employee from the left or create a group to start chatting.</p></div>
+          <div className="chatNoSelection"><h2>Select an employee</h2><p>Choose an employee from the left or create a group to start chatting.</p></div>
         )}
       </section>
 
@@ -661,7 +662,7 @@ export default function Chat({ me, permissions }) {
                 <p>Choose the employees who should be part of this conversation.</p>
               </div>
               <button type="button" className="chatModalClose" onClick={() => setGroupModalOpen(false)}>
-                <I.X size={18} />
+                ×
               </button>
             </div>
 
@@ -695,7 +696,7 @@ export default function Chat({ me, permissions }) {
             <div className="chatModalActions">
               <button type="button" className="chatCancelButton" onClick={() => setGroupModalOpen(false)}>Cancel</button>
               <button type="button" className="chatPrimaryButton" disabled={!groupName.trim() || !selectedMembers.length || groupBusy} onClick={createGroup}>
-                <I.UsersRound size={15} />
+                
                 {groupBusy ? "Creating..." : "Create group"}
               </button>
             </div>
@@ -712,7 +713,7 @@ export default function Chat({ me, permissions }) {
                 <p>{groupInfo.members?.length || 0} members</p>
               </div>
               <button type="button" className="chatModalClose" onClick={() => setGroupInfoOpen(false)}>
-                <I.X size={18} />
+                ×
               </button>
             </div>
 
@@ -762,7 +763,7 @@ export default function Chat({ me, permissions }) {
       {deleteTarget && (
         <div className="chatModalLayer" role="dialog" aria-modal="true" aria-labelledby="chatDeleteTitle">
           <div className="chatDeleteModal">
-            <div className="chatDeleteIcon"><I.Trash2 size={20} /></div>
+            
             <h3 id="chatDeleteTitle">Delete message?</h3>
             <p>
               This message will be removed from the normal chat view.
@@ -776,7 +777,7 @@ export default function Chat({ me, permissions }) {
                 Cancel
               </button>
               <button type="button" className="chatDeleteButton" onClick={confirmDeleteMessage}>
-                <I.Trash2 size={15} />
+                
                 Delete message
               </button>
             </div>
@@ -786,7 +787,7 @@ export default function Chat({ me, permissions }) {
 
       {notice && (
         <div className="chatPageNotice success" role="status">
-          <I.CheckCircle2 size={16} />
+          
           <span>{notice}</span>
         </div>
       )}

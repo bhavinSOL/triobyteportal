@@ -1,0 +1,74 @@
+/* Match the desktop density of the portal at 90% browser zoom. */
+@media (min-width: 901px) {
+  .app { zoom: 0.9; min-height: 111.112vh; }
+  .app > aside { height: 111.112vh; }
+}
+
+/* Respond to the actual available content width, including the sidebar. */
+.messageMonitoringPage { container-type: inline-size; }
+@container (max-width: 1060px) {
+  .messageMonitoringPage .monitoringFilters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "search employee" "from to" "apply toggle";
+  }
+  .messageMonitoringPage .monitoringApplyButton,
+  .messageMonitoringPage .monitoringToggle { width: 100%; min-width: 0; }
+}
+@container (max-width: 520px) {
+  .messageMonitoringPage .monitoringFilters {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "search" "employee" "from" "to" "apply" "toggle";
+  }
+}
+
+.loginCard .loginPasswordField { position: relative; width: 100%; }
+.loginCard .loginPasswordField input { padding-right: 52px; }
+.loginCard form .loginPasswordToggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #536174;
+  box-shadow: none;
+  cursor: pointer;
+}
+.loginCard form .loginPasswordToggle:hover { background: #e8edf5; color: #152238; }
+.loginCard form .loginPasswordToggle:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+
+/* Chat must share the zoomed desktop viewport with the fixed portal header. */
+@media (min-width: 901px) {
+  .app:has(.chatShell) {
+    height: 111.112dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .app:has(.chatShell) > main {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    padding-top: 72px;
+    overflow: hidden;
+  }
+  .app:has(.chatShell) .content {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+  }
+  .app:has(.chatShell) .chatSidebar {
+    position: static;
+    width: auto;
+    padding: 0;
+  }
+}

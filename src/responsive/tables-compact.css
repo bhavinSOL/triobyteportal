@@ -1,0 +1,50 @@
+/* Compact, readable tables across the portal. */
+.content :is(.tableWrap, .codeTableWrap, .monitoringTableWrap) {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.content :is(.tableWrap table, .codeTable, .monitoringTable, .organizationTable) {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.content .tableWrap table { min-width: 600px; }
+.content .codeTable { min-width: 680px; }
+.content .messageMonitoringPage .monitoringTable { min-width: 850px; }
+.content .organizationTable { min-width: 600px; }
+.content :is(.tableWrap table, .codeTable, .organizationTable) :is(th, td),
+.content .messageMonitoringPage .monitoringTable :is(th, td) {
+  padding: 9px 11px !important;
+  vertical-align: middle;
+  line-height: 1.4;
+}
+.content :is(.tableWrap table, .codeTable, .organizationTable) th,
+.content .messageMonitoringPage .monitoringTable th {
+  font-size: 11px !important;
+  line-height: 1.35;
+}
+.content :is(.tableWrap table, .codeTable, .organizationTable) td,
+.content .messageMonitoringPage .monitoringTable td {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.content :is(.tableWrap, .codeTableWrap, .monitoringTableWrap) :is(.smallAction, button) {
+  min-height: 32px;
+  padding: 5px 9px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.content :is(.tableWrap, .monitoringTableWrap) .statusBadge {
+  padding: 4px 8px;
+  font-size: 11px;
+}
+.content .tableProgress { min-width: 88px; }
+.content .tableProgressTrack { height: 6px; }
+@media (max-width: 700px) {
+  .content :is(.tableWrap table, .codeTable, .organizationTable) :is(th, td),
+  .content .messageMonitoringPage .monitoringTable :is(th, td) { padding: 8px 10px !important; }
+  .content :is(.tableWrap, .codeTableWrap, .monitoringTableWrap) :is(.smallAction, button) { min-height: 36px; }
+}

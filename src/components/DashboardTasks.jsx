@@ -148,7 +148,7 @@ function DashboardTasks({ dashboard, me, onRefresh, permissions }) {
               {members.map((user) => (
                 <label className="memberCheck" key={user.id}>
                   <input type="checkbox" checked={form.assignee_ids.includes(Number(user.id))} onChange={() => toggleAssignee(user.id)} />
-                  <span><b>{user.full_name}</b><small>{user.employee_id || "—"} · {user.role}</small></span>
+                  <span><b>{user.full_name}</b><small>{user.employee_id || "–"} · {user.role}</small></span>
                 </label>
               ))}
               {selectedProject && !members.length && <p className="memberLoading">No project members available.</p>}
@@ -171,8 +171,8 @@ function DashboardTasks({ dashboard, me, onRefresh, permissions }) {
               {task.description && <p>{task.description}</p>}
               <div className="taskMeta">
                 <span>Status: {isAssigned ? task.my_status : task.status}</span>
-                <span>Assigned by: {task.assigned_by_name || "—"}</span>
-                <span>Deadline: {task.deadline ? String(task.deadline).slice(0,10) : "—"}</span>
+                <span>Assigned by: {task.assigned_by_name || "–"}</span>
+                <span>Deadline: {task.deadline ? String(task.deadline).slice(0,10) : "–"}</span>
                 {!isAssigned && <span>{task.completed_count || 0}/{task.assignee_count || 0} completed</span>}
               </div>
               <div className="taskProgressLabel"><span>{isAssigned ? "My Progress" : "Overall Progress"}</span><b>{progress}%</b></div>

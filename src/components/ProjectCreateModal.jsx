@@ -1,3 +1,4 @@
+import LoadingRows from "./LoadingRows";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 
@@ -217,7 +218,7 @@ function ProjectCreateModal({ onClose, onCreated }) {
 
             {loadingUsers ? (
               <p className="memberLoading">
-                Loading employees...
+                <LoadingRows label="Loading employees" />
               </p>
             ) : (
               <div className="memberChecklist">
@@ -235,7 +236,7 @@ function ProjectCreateModal({ onClose, onCreated }) {
                     <span>
                       <b>{user.full_name}</b>
                       <small>
-                        {user.employee_id || "—"} · {user.role}
+                        {user.employee_id || "–"} · {user.role}
                       </small>
                     </span>
                   </label>

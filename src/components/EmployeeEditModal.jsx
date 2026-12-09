@@ -1,3 +1,4 @@
+import LoadingRows from "./LoadingRows";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { normalizeRole, hasPermission } from "../utils/navigation";
@@ -156,7 +157,7 @@ export default function EmployeeEditModal({ user, actorRole, permissions, onClos
 
           {tab === "Permissions" && canPermissions && (
             <div>
-              {loadingPermissions ? <div className="empty">Loading permissions...</div> : Object.keys(grouped).map((module) => (
+              {loadingPermissions ? <LoadingRows label="Loading permissions" /> : Object.keys(grouped).map((module) => (
                 <section className="permissionSection" key={module}>
                   <h4>{module}</h4>
                   <div className="permissionList">

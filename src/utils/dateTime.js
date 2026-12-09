@@ -20,14 +20,14 @@ const dateFormatter = new Intl.DateTimeFormat("en-IN", {
 });
 
 export function formatCompanyDateTime(value) {
-  if (!value) return "—";
+  if (!value) return "–";
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
   return dateTimeFormatter.format(date);
 }
 
 export function formatCompanyDate(value) {
-  if (!value) return "—";
+  if (!value) return "–";
 
   // DATE values from PostgreSQL are plain YYYY-MM-DD strings. Parsing those
   // as Date objects can shift the displayed day because JS treats them as UTC.
@@ -49,7 +49,7 @@ export function formatCompanyDate(value) {
 
 
 export function formatCompanyTime(value) {
-  if (!value) return "—";
+  if (!value) return "–";
   const match = String(value).match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);
   if (!match) return String(value);
   const [, hourText, minute, second] = match;

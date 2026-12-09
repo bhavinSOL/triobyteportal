@@ -1,11 +1,13 @@
+import PortalIcon from "./PortalIcon";
+import ProjectDemo from "./ProjectDemo";
 import { useState } from "react";
 import { api, setToken, clearToken } from "../api";
 
 import triobyteLogo from "../Triobyte.jpeg";
-import { MoveRight } from "lucide-react";
 function Login({ onLogin }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -76,94 +78,63 @@ function Login({ onLogin }) {
   }
 
   return (
-    <div className="login">
-      <div className="loginBackdrop">
-        <span className="loginOrb orbOne" />
-        <span className="loginOrb orbTwo" />
-        <span className="loginGrid" />
-      </div>
-
-      <div className="loginShell">
-
-        <div className="loginIntro">
-
+    <div className="login loginLanding">
+      <main className="loginShell" aria-labelledby="login-heading">
+        <section className="loginIntro" aria-label="TrioByte Technology">
           <div className="loginBrandLockup">
-            <img
-              src={triobyteLogo}
-              className="loginIntroLogo"
-              alt="TrioByte Technology"
-            />
-
+            <img src={triobyteLogo} className="loginIntroLogo" alt="" />
             <div className="loginBrandText">
-              <div className="loginBrandName">
-                TRIOBYTE
-              </div>
-
-              <div className="loginBrandTagline">
-                TECHNOLOGY
-              </div>
+              <strong className="loginBrandName">TRIOBYTE</strong>
+              <span className="loginBrandTagline">TECHNOLOGY</span>
             </div>
           </div>
-
-          <div>
-            <span className="loginKicker">
-              ONE WORKSPACE. ONE FLOW.
-            </span>
-
-            <h1>
-              Work together.
-              <br />
-              Move forward.
-            </h1>
-
-            <p>
-            Build. Collaborate. Grow.
-            </p>
+          <div className="loginBrandMessage">
+            <span className="loginKicker">One workspace. One flow.</span>
+            <p className="loginHeadline">Work together.<br />Move forward.</p>
+            <p className="loginTagline">Build. Collaborate. Grow.</p>
           </div>
-
-          <div className="loginFeatureList">
-            
-          </div>
-
-        </div>
-
-        <div className="loginCard">
-
-          <img
-            src={triobyteLogo}
-            className="loginLogo"
-            alt="TrioByte Technology"
-          />
-
-          <h1>Welcome back</h1>
-
-          <p>
-            Sign in to your company portal
-          </p>
-
+          <div className="loginDemoAccess"><ProjectDemo /></div>
+        </section>
+        <section className="loginCard">
+          <h1 id="login-heading">Welcome back</h1>
+          <p className="loginHint">Sign in to your company portal</p>
           <form
             onSubmit={login}
-            autoComplete="off"
+            autoComplete="on"
           >
 
             <input
               type="email"
               name="company-login-email"
+              aria-label="Company email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Company email"
-              autoComplete="off"
+              autoComplete="username"
               spellCheck="false"
             />
 
-            <input
-              type="password"
-              name="company-login-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password"
-              autoComplete="new-password"
-            />
+            <div className="loginPasswordField">
+              <input
+                type={showPassword ? "text" : "password"}
+                name="company-login-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                autoComplete="current-password"
+                aria-label="Password"
+              />
+              <button
+                type="button"
+                className="loginPasswordToggle"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+                title={showPassword ? "Hide password" : "Show password"}
+              >
+                <PortalIcon name={showPassword ? "Hide password" : "Show password"} size={18} />
+              </button>
+            </div>
 
             <button
               type="submit"
@@ -185,13 +156,13 @@ function Login({ onLogin }) {
           </button>
 
           {message && (
-            <div className="notice">
+            <div className="notice" role="status">
               {message}
             </div>
           )}
 
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
   );
 }
