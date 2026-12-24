@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { normalizeRole, hasPermission } from "../utils/navigation";
+import RecordDirectory from "./RecordDirectory";
 import EmployeeEditModal from "./EmployeeEditModal";
 import { formatCompanyDate, formatCompanyDateTime, formatCompanyTime } from "../utils/dateTime";
 
@@ -81,6 +82,7 @@ function List({
   rows,
   fields,
   actorRole,
+  directoryTitle = "Employees",
   actorId,
   onBlockToggle,
   onOffboard,
@@ -98,7 +100,7 @@ function List({
   const canBlockEmployee = hasPermission(permissions, "employees.block");
   const canOffboardEmployee = hasPermission(permissions, "offboarding.manage");
 
-  if (!rows || rows.length === 0) {
+  if (!managementRole && (!rows || rows.length === 0)) {
     return <div className="card empty">No data available.</div>;
   }
 
@@ -106,34 +108,106 @@ function List({
     return <div className="card empty">Records found, but no display fields are available.</div>;
   }
 
+  function employeeActions(row) {
+    const targetRole = normalizeRole(row.role);
+    const isCEO = targetRole === "CEO";
+    const status = getEmploymentStatus(row);
+    const isOffboarding = status === "OFFBOARDING";
+    const isExited = status === "EXITED";
+    const blockAllowed = canBlockEmployee && canBlockTarget(actor, actorId, row);
+    const manageAllowed = canOffboardEmployee && canOffboardTarget(actor, actorId, row);
+    const roleEditAllowed = canEditEmployee && canEditRoleTarget(actor, actorId, row);
+
+    return isCEO ? (
+      <span className="muted">Protected</span>
+    ) : isExited ? (
+      <span className="muted">Exited</span>
+    ) : isOffboarding ? (
+      <div className="listActions" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <span className="muted">Offboarding</span>
+        {canOffboardEmployee && onCancelOffboarding && (
+          <button
+            type="button"
+            className="secondary smallAction"
+            disabled={busy}
+            onClick={() => onCancelOffboarding(row)}
+          >
+            Cancel Offboarding
+          </button>
+        )}
+      </div>
+    ) : (
+      <div className="listActions" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {manageAllowed && onOffboard && (
+          <button
+            type="button"
+            className="secondary smallAction"
+            onClick={() => onOffboard(row)}
+          >
+            Manage
+          </button>
+        )}
+
+        {roleEditAllowed && (
+          <button
+            type="button"
+            className="secondary smallAction"
+            onClick={() => setRoleEditor(row)}
+          >
+            Edit
+          </button>
+        )}
+
+        {blockAllowed && onBlockToggle && (
+          <button
+            type="button"
+            className={row.blocked ? "secondary smallAction" : "primary smallAction"}
+            onClick={() => setPendingBlock(row)}
+          >
+            {row.blocked ? "Unblock" : "Block"}
+          </button>
+        )}
+      </div>
+    );
+  }
+
   return (
     <>
-      <div className="card tableWrap">
+      {managementRole ? <RecordDirectory title={directoryTitle} icon="Employees" rows={rows} nameKey="full_name"
+        subtitle={row => [row.designation || row.role, row.employee_id].filter(Boolean).join(" · ")}
+        filters={[
+          ["Active", row => getEmploymentStatus(row) === "ACTIVE" && !row.blocked],
+          ["Blocked", row => getEmploymentStatus(row) === "ACTIVE" && row.blocked],
+          ["Offboarding", row => getEmploymentStatus(row) === "OFFBOARDING"]
+        ]}
+        columns={[
+          ["Department", row => row.department],
+          ["Role", row => row.role],
+          ["Status", row => <StatusBadge row={row} />]
+        ]}
+        details={row => [
+          ["Employee ID",row.employee_id], ["Email",row.email], ["Role",row.role], ["Department",row.department],
+          ["Designation",row.designation], ["Level",row.employee_level],
+          ["Status",getEmploymentStatus(row) === "ACTIVE" && row.blocked ? "Blocked" : getEmploymentStatus(row)]
+        ]}
+        actions={employeeActions}
+      /> : <div className="card tableWrap recordList">
         <table>
           <thead>
             <tr>
               {fields.map((field) => (
                 <th key={field}>{field.replaceAll("_", " ")}</th>
               ))}
-              {managementRole && <th>Actions</th>}
             </tr>
           </thead>
 
           <tbody>
             {rows.map((row, index) => {
-              const targetRole = normalizeRole(row.role);
-              const isCEO = targetRole === "CEO";
-              const status = getEmploymentStatus(row);
-              const isOffboarding = status === "OFFBOARDING";
-              const isExited = status === "EXITED";
-              const blockAllowed = canBlockEmployee && canBlockTarget(actor, actorId, row);
-              const manageAllowed = canOffboardEmployee && canOffboardTarget(actor, actorId, row);
-              const roleEditAllowed = canEditEmployee && canEditRoleTarget(actor, actorId, row);
 
               return (
                 <tr key={row.id || index}>
                   {fields.map((field) => (
-                    <td key={field}>
+                    <td key={field} data-label={field.replaceAll("_"," ")}>
                       {field === "blocked" ? (
                         <StatusBadge row={row} />
                       ) : field === "employment_status" ? (
@@ -152,68 +226,13 @@ function List({
                     </td>
                   ))}
 
-                  {managementRole && (
-                    <td>
-                      {isCEO ? (
-                        <span className="muted">Protected</span>
-                      ) : isExited ? (
-                        <span className="muted">Exited</span>
-                      ) : isOffboarding ? (
-                        <div className="listActions" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                          <span className="muted">Offboarding</span>
-                          {canOffboardEmployee && onCancelOffboarding && (
-                            <button
-                              type="button"
-                              className="secondary smallAction"
-                              disabled={busy}
-                              onClick={() => onCancelOffboarding(row)}
-                            >
-                              Cancel Offboarding
-                            </button>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="listActions" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                          {manageAllowed && onOffboard && (
-                            <button
-                              type="button"
-                              className="secondary smallAction"
-                              onClick={() => onOffboard(row)}
-                            >
-                              Manage
-                            </button>
-                          )}
 
-                          {roleEditAllowed && (
-                            <button
-                              type="button"
-                              className="secondary smallAction"
-                              onClick={() => setRoleEditor(row)}
-                            >
-                              Edit
-                            </button>
-                          )}
-
-                          {blockAllowed && onBlockToggle && (
-                            <button
-                              type="button"
-                              className={row.blocked ? "secondary smallAction" : "primary smallAction"}
-                              onClick={() => setPendingBlock(row)}
-                            >
-                              {row.blocked ? "Unblock" : "Block"}
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </td>
-                  )}
                 </tr>
               );
             })}
           </tbody>
         </table>
-      </div>
-
+      </div>}
 
       {roleEditor && (
         <EmployeeEditModal

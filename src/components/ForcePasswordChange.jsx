@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, clearToken } from "../api";
+import { api, clearToken, setToken } from "../api";
 import triobyteLogo from "../Triobyte.jpeg";
 
 function ForcePasswordChange({
@@ -52,7 +52,7 @@ function ForcePasswordChange({
     setLoading(true);
 
     try {
-      await api(
+      const changed = await api(
         "/api/settings/password",
         {
           method: "PUT",
@@ -64,6 +64,7 @@ function ForcePasswordChange({
         }
       );
 
+      if (changed.token) setToken(changed.token);
       setMessage(
         "Password created successfully."
       );
@@ -92,16 +93,14 @@ function ForcePasswordChange({
         <h1>Create new password</h1>
 
         <p>
-          Your account was created with a
-          default password. Please create
-          your personal password to continue.
+          Create a personal password to finish signing in.
         </p>
 
         <form
           onSubmit={updatePassword}
         >
           <input
-            type="password"
+            type="password" autoComplete="new-password"
             placeholder="Create new password"
             value={newPassword}
             onChange={(e) =>
@@ -112,7 +111,7 @@ function ForcePasswordChange({
           />
 
           <input
-            type="password"
+            type="password" autoComplete="new-password"
             placeholder="Confirm new password"
             value={confirmPassword}
             onChange={(e) =>

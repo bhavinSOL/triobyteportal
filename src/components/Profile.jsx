@@ -24,9 +24,10 @@ function display(value) {
   return value || "–";
 }
 
-export default function Profile({ me, refresh }) {
+export default function Profile({ me, onSaved }) {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [preparingPhoto, setPreparingPhoto] = useState(false);
   const [message, setMessage] = useState({ type: "", text: "" });
   const [loadingOverview, setLoadingOverview] = useState(true);
   const [overview, setOverview] = useState({ tasks: [], projects: [] });
@@ -39,13 +40,14 @@ export default function Profile({ me, refresh }) {
   });
 
   useEffect(() => {
+    if (editing) return;
     setValues({
       full_name: me?.full_name || "",
       mobile: me?.mobile || "",
       address: me?.address || "",
       photo_url: me?.photo_url || "",
     });
-  }, [me]);
+  }, [me, editing]);
 
   async function loadOverview() {
     setLoadingOverview(true);
@@ -101,6 +103,7 @@ export default function Profile({ me, refresh }) {
       return;
     }
 
+    setPreparingPhoto(true);
     try {
       const dataUrl = await new Promise((resolve, reject) => {
         const image = new Image();
@@ -146,6 +149,8 @@ export default function Profile({ me, refresh }) {
         type: "error",
         text: "Unable to process that image.",
       });
+    } finally {
+      setPreparingPhoto(false);
     }
   }
 
@@ -161,6 +166,7 @@ export default function Profile({ me, refresh }) {
   }
 
   async function saveProfile() {
+    if (preparingPhoto || saving) return;
     if (!values.full_name.trim()) {
       setMessage({ type: "error", text: "Full Name is required." });
       return;
@@ -170,23 +176,31 @@ export default function Profile({ me, refresh }) {
       setSaving(true);
       setMessage({ type: "", text: "" });
 
-      const result = await api("/api/profile", {
-        method: "PUT",
-        body: {
-          full_name: values.full_name.trim(),
-          mobile: values.mobile.trim(),
-          address: values.address.trim(),
-          photo_url: values.photo_url || null,
-        },
-      });
-
-      setMessage({
-        type: "success",
-        text: result.message || "Profile updated successfully.",
-      });
+      const requested = {
+        full_name: values.full_name.trim(),
+        mobile: values.mobile.trim(),
+        address: values.address.trim(),
+      };
+      const photoChanged = values.photo_url !== (me.photo_url || "");
+      if (photoChanged) requested.photo_url = values.photo_url || null;
+      const result = await api("/api/profile", { method: "PUT", body: requested });
+      // Older servers return only part of the saved profile.
+      function unconfirmed(user) {
+        return Object.keys(requested).filter(key =>
+          !user || !(key in user) || (user[key] ?? "") !== (requested[key] ?? ""));
+      }
+      let saved = result.user;
+      if (!saved?.id || unconfirmed(saved).length) saved = await api("/api/me");
+      const missing = unconfirmed(saved);
+      if (saved?.id) onSaved(saved);
+      if (missing.length) {
+        const labels = { full_name: "name", mobile: "mobile number", address: "address", photo_url: "profile photo" };
+        setMessage({ type: "error", text: "The server did not save your " + missing.map(key => labels[key]).join(", ") + ". Your changes are still here." });
+        return;
+      }
 
       setEditing(false);
-      await refresh();
+      setMessage({ type: "success", text: "Profile updated successfully." });
       await loadOverview();
     } catch (error) {
       setMessage({
@@ -246,7 +260,7 @@ export default function Profile({ me, refresh }) {
             {editing && (
               <label className="profilePhotoButton">
                 <span>Change photo</span>
-                <input type="file" accept="image/*" onChange={handlePhoto} />
+                <input type="file" accept="image/*" disabled={saving || preparingPhoto} onChange={handlePhoto} />
               </label>
             )}
           </div>
@@ -344,7 +358,7 @@ export default function Profile({ me, refresh }) {
               type="button"
               className="secondary"
               onClick={cancelEdit}
-              disabled={saving}
+              disabled={saving || preparingPhoto}
             >
               Cancel
             </button>
@@ -352,9 +366,9 @@ export default function Profile({ me, refresh }) {
               type="button"
               className="primary"
               onClick={saveProfile}
-              disabled={saving || !values.full_name.trim()}
+              disabled={saving || preparingPhoto || !values.full_name.trim()}
             >
-              {saving ? "Saving..." : "Save Changes"}
+              {preparingPhoto ? "Preparing photo..." : saving ? "Saving..." : "Save Changes"}
             </button>
           </div>
         </section>

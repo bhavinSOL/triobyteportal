@@ -217,6 +217,7 @@ function EmployeeManagement({ rows, reload, internsOnly, currentRole, currentUse
           "employee_level",
           "blocked",
         ]}
+        directoryTitle={internsOnly ? "Interns" : "Employees"}
         actorRole={role}
         actorId={currentUserId}
         onBlockToggle={toggleBlock}
@@ -490,6 +491,32 @@ function App() {
   }
   const [permissions, setPermissions] = useState(null);
 
+  function applySavedProfile(user) {
+    setMe(current => current && String(current.id) === String(user.id) ? { ...current, ...user } : current);
+  }
+
+  useEffect(() => {
+    if (!me?.id) return;
+    let latest = 0;
+    function syncIdentity() {
+      if (document.hidden) return;
+      const request = ++latest;
+      api("/api/me").then(user => {
+        if (request !== latest || String(user.id) !== String(me.id)) return;
+        setMe(current => current && Object.keys(user).some(key => user[key] !== current[key]) ? user : current);
+      }).catch(() => {});
+    }
+    window.addEventListener("focus", syncIdentity);
+    document.addEventListener("visibilitychange", syncIdentity);
+    window.addEventListener("tb-profile-changed", syncIdentity);
+    return () => {
+      latest++;
+      window.removeEventListener("focus", syncIdentity);
+      document.removeEventListener("visibilitychange", syncIdentity);
+      window.removeEventListener("tb-profile-changed", syncIdentity);
+    };
+  }, [me]);
+
   async function loadMe() {
     const token = getToken();
     setSessionError("");
@@ -643,7 +670,9 @@ function App() {
       if (event.key === "tb_token" || event.key === null) endSession();
       if (event.key === "tb_workspace_change" && event.newValue) {
         try {
-          invalidateWorkspace(JSON.parse(event.newValue).path);
+          const { path } = JSON.parse(event.newValue);
+          invalidateWorkspace(path);
+          if (path === "/api/profile") window.dispatchEvent(new Event("tb-profile-changed"));
           setReloadKey(key => key + 1);
         } catch { /* Ignore invalid notifications from older tabs. */ }
       }
@@ -669,7 +698,6 @@ function App() {
   normalizeRole(me.role);
 
 const requiresPasswordChange =
-  ["EMPLOYEE", "INTERN"].includes(role) &&
   me.must_change_password === true;
 
 if (requiresPasswordChange) {
@@ -823,7 +851,7 @@ if (requiresPasswordChange) {
               type="button"
               className="headerIconButton notificationBell"
               onClick={() => setNotificationOpen(true)}
-              aria-label="Notifications"
+              aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
               title="Notifications"
             >
               <PortalIcon name="Notifications" />
@@ -900,6 +928,7 @@ if (requiresPasswordChange) {
         />
 
         <NotificationPanel
+  canReviewResets={["CEO","ADMIN","HR"].includes(role)}
   open={notificationOpen}
   onClose={() => setNotificationOpen(false)}
   onUnreadChange={setUnreadCount}
@@ -931,6 +960,7 @@ if (requiresPasswordChange) {
             loading={loading}
             theme={theme}
             setTheme={setTheme}
+            onProfileSaved={applySavedProfile}
             refresh={loadMe}
             refreshPage={refreshCurrentPage}
             permissions={permissions}
@@ -952,6 +982,7 @@ function Page({
   theme,
   setTheme,
   refresh,
+  onProfileSaved,
   refreshPage,
   permissions,
 }) {
@@ -1050,7 +1081,7 @@ function Page({
   }
 
   if (page === "Profile") {
-    return <Profile me={me} refresh={refresh} />;
+    return <Profile me={me} onSaved={onProfileSaved} />;
   }
 
   if (page === "Settings") {
@@ -1071,7 +1102,7 @@ function Page({
       }
 
       try {
-        await api("/api/settings/password", {
+        const changed = await api("/api/settings/password", {
           method: "PUT",
           body: {
             currentPassword: oldPassword,
@@ -1079,6 +1110,7 @@ function Page({
           },
         });
 
+        if (changed.token) setToken(changed.token);
         setNotice({ type: "success", message: "Password updated successfully." });
         setOldPassword("");
         setNewPassword("");

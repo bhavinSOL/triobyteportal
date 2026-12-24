@@ -27,7 +27,7 @@ export function invalidateWorkspace(path) {
   const affected = {
     projects: ["projects", "dashboard", "profile/overview", "repos"],
     tasks: ["dashboard", "profile/overview"], users: [...cacheable].map(p => p.slice(5)),
-    profile: ["users", "profile/overview", "dashboard"], announcements: ["announcements", "dashboard"],
+    profile: [...cacheable].map(p => p.slice(5)), announcements: ["announcements", "dashboard"],
     attendance: ["attendance", "dashboard"], leave: ["leave", "dashboard"],
     "daily-work": ["daily-work"], repos: ["repos"], chat: [], notifications: [],
   }[resource];

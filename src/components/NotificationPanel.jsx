@@ -1,3 +1,4 @@
+import ResetRequests from "./ResetRequests";
 import LoadingRows from "./LoadingRows";
 import { useEffect, useState } from "react";
 import { api } from "../api";
@@ -18,7 +19,8 @@ function getNotificationPage(item) {
   return null;
 }
 
-function NotificationPanel({ open, onClose, onUnreadChange, onNavigate }) {
+function NotificationPanel({ canReviewResets, open, onClose, onUnreadChange, onNavigate }) {
+  const [review, setReview] = useState(null);
   const [items, setItems] = useState([]);
   const [message, setMessage] = useState("");
 
@@ -41,6 +43,7 @@ function NotificationPanel({ open, onClose, onUnreadChange, onNavigate }) {
 
   useEffect(() => {
     if (open) load();
+    else setReview(null);
   }, [open]);
 
   if (!open) return null;
@@ -52,6 +55,11 @@ function NotificationPanel({ open, onClose, onUnreadChange, onNavigate }) {
       } catch (_) {}
     }
 
+    if (canReviewResets && (item.reset_request_id || item.title === "Password Reset Request")) {
+      setReview({ id:item.reset_request_id || null });
+      await load();
+      return;
+    }
     const targetPage = getNotificationPage(item);
 
     if (targetPage && onNavigate) {
@@ -87,6 +95,8 @@ function NotificationPanel({ open, onClose, onUnreadChange, onNavigate }) {
           </div>
         </div>
 
+        {review ? <ResetRequests requestId={review.id} onBack={() => setReview(null)} onHandled={load} /> : <>
+        {canReviewResets && <button type="button" className="secondary resetInboxLink" onClick={() => setReview({id:null})}>Password reset requests</button>}
         {message && <div className="formMessage error">{message}</div>}
 
         <div className="notificationList">
@@ -109,6 +119,7 @@ function NotificationPanel({ open, onClose, onUnreadChange, onNavigate }) {
             </button>
           ))}
         </div>
+        </>}
       </div>
     </div>
   );

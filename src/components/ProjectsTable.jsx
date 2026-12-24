@@ -1,61 +1,35 @@
-import { useState } from "react";
 import { hasPermission } from "../utils/navigation";
+import RecordDirectory from "./RecordDirectory";
 
-const columns = [
-  ["name", "Project"], ["description", "Description"], ["lead_name", "Lead"],
-  ["member_count", "Members"], ["start_date", "Start"], ["deadline", "Deadline"],
-  ["status", "Status"], ["priority", "Priority"]
-];
+const fields = [["Description","description"],["Lead","lead_name"],["Members","member_count"],
+  ["Start date","start_date"],["Deadline","deadline"],["Status","status"],["Priority","priority"]];
+const progress = row => Math.max(0, Math.min(100, Number(row.progress) || 0));
+const phase = row => String(row.status || "").trim().toLowerCase();
 
 export default function ProjectsTable({ rows, onEdit, onNextPhase, movingId, permissions }) {
-  const [query, setQuery] = useState("");
-  const canEdit = Boolean(onEdit && hasPermission(permissions, "projects.edit"));
-  const canAdvance = Boolean(onNextPhase && hasPermission(permissions, "projects.change_phase"));
-  const term = query.trim().toLowerCase();
-  const matches = rows.filter(project => columns.some(([key]) =>
-    String(project[key] ?? "").toLowerCase().includes(term)
-  ));
-
-  if (!rows.length) return <div className="card empty">No projects available.</div>;
-
-  return (
-    <section aria-label="Project list" className="projectRecords">
-      <label className="projectFilter">Filter projects
-        <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Project, lead or status" />
-      </label>
-      <div className="card tableWrap" tabIndex={0} role="region" aria-label="Project records">
-        <table className="projectsTable">
-          <thead><tr>
-            {columns.map(([key, title]) => <th scope="col" key={key}>{title}</th>)}
-            <th scope="col">Progress</th>
-            {(canEdit || canAdvance) && <th scope="col">Actions</th>}
-          </tr></thead>
-          <tbody>
-            {matches.map(project => {
-              const progress = Math.max(0, Math.min(100, Number(project.progress) || 0));
-              const completed = project.status === "Completed";
-              return (
-                <tr key={project.id}>
-                  {columns.map(([key]) => <td key={key}>{String(project[key] ?? "–")}</td>)}
-                  <td><div className="tableProgress">
-                    <div className="tableProgressTop">{progress}%</div>
-                    <div className="tableProgressTrack"><div className="tableProgressFill" style={{width: progress + "%"}} /></div>
-                    {progress === 100 && <small>{completed ? "Final phase" : "Ready"}</small>}
-                  </div></td>
-                  {(canEdit || canAdvance) && <td><div className="projectActions">
-                    {canEdit && <button type="button" className="secondary smallAction" onClick={() => onEdit(project)}>Edit</button>}
-                    {canAdvance && !completed && <button type="button" className="primary smallAction"
-                      disabled={progress < 100 || movingId === project.id} onClick={() => onNextPhase(project)}>
-                      {movingId === project.id ? "Moving..." : "Next Phase"}
-                    </button>}
-                  </div></td>}
-                </tr>
-              );
-            })}
-            {!matches.length && <tr><td colSpan={columns.length + 1 + Number(canEdit || canAdvance)}>No matching projects.</td></tr>}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
+  const canEdit = onEdit && hasPermission(permissions, "projects.edit");
+  const canAdvance = onNextPhase && hasPermission(permissions, "projects.change_phase");
+  return <RecordDirectory title="Projects" icon="Projects" rows={rows} nameKey="name"
+    subtitle={row => [row.lead_name, row.status].filter(Boolean).join(" · ")}
+    filters={[
+      ["Active", row => ["active","in progress"].includes(phase(row))],
+      ["On hold", row => phase(row) === "on hold"],
+      ["Completed", row => phase(row) === "completed"]
+    ]}
+    columns={[
+      ["Lead", row => row.lead_name],
+      ["Status", row => <span className="directoryBadge">{row.status || "—"}</span>],
+      ["Deadline", row => row.deadline?.slice(0, 10)],
+      ["Progress", row => <span className="taskRowMeter"><progress max={100} value={progress(row)} aria-label={`Progress for ${row.name}`} />{progress(row)}%</span>]
+    ]}
+    details={row => [...fields.map(([label,key]) => [label,row[key]]), ["Progress",progress(row) + (progress(row) === 100 ? (phase(row) === "completed" ? "% · Final phase" : "% · Ready for next phase") : "%")]]}
+    actions={row => <div className="projectActions">
+      {canEdit && <button type="button" className="secondary smallAction" onClick={() => onEdit(row)}>Edit</button>}
+      {canAdvance && phase(row) !== "completed" && <button type="button" className="primary smallAction"
+        disabled={progress(row) < 100 || movingId === row.id} onClick={() => onNextPhase(row)}>
+        {movingId === row.id ? "Moving..." : "Next Phase"}
+      </button>}
+    </div>}
+  />;
 }
+

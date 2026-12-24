@@ -349,3 +349,128 @@ body[data-theme="dark"] .loginLanding .loginCard .loginPasswordToggle:hover {bac
 }
 .app > aside .navSubmenu[hidden] {display:none!important;}
 
+/* Signed-in workspace */
+.app > aside {
+  --text: #f4f5fd; --muted: #b4bed6; --accent: #fff;
+  --sidebar: #171e34; --sidebar-text: #eef2ff; --sidebar-muted: #b4bed6;
+  --selection: #344777; --detail: #27314c; --nav-hover: #27314c;
+  --sidebar-hover: #27314c; --sidebar-active: #344777; --sidebar-border: #36415c;
+  background: linear-gradient(165deg, #202b49, #141a2c 75%);
+  color: var(--text); border-color: #28334f; border-radius: 16px;
+}
+.app > aside .navSubmenuItem { color: #dce3f5!important; border-radius: 8px!important; }
+.app > aside .navGroupTrigger { color: #b9c6e2!important; }
+.app > aside .navSubmenuItem.active { box-shadow: inset 3px 0 #91a9ff!important; }
+.app > main, .app > main > header { border-top-left-radius: 16px; border-top-right-radius: 16px; }
+.workspaceDashboard .welcomeBand { border-radius: 16px; background: linear-gradient(110deg,#173367,#2753a0 61%,#3c65ac); }
+.workspaceDashboard :is(.dashboardRecords,.analyticsCard) { border-radius: 14px; }
+.workspaceDashboard .metricTile, .taskOverview button {
+  --tile-a: #274d9e; --tile-b: #376ab2;
+  position: relative; isolation: isolate; overflow: hidden; color: #fff;
+  background: linear-gradient(118deg,var(--tile-a),var(--tile-b));
+  border: 0; border-radius: 14px;
+}
+.workspaceDashboard .metricTile::after, .taskOverview button::after {
+  content: ""; position: absolute; z-index: -1; right: -28px; bottom: -65px;
+  width: 120px; height: 120px; border: 16px solid #ffffff16; border-radius: 50%;
+}
+.workspaceDashboard .metricTile:nth-child(2), .taskOverview button:nth-child(3) { --tile-a: #584298; --tile-b: #765aaa; }
+.workspaceDashboard .metricTile:nth-child(3), .taskOverview button:nth-child(4) { --tile-a: #11605b; --tile-b: #20756e; }
+.taskOverview button:nth-child(2) { --tile-a: #874929; --tile-b: #a25c3d; }
+.workspaceDashboard .metricTile div > span, .workspaceDashboard .metricTile b { color: #fff; }
+.workspaceDashboard .metricTile .metricSymbol { color: #fff; background: #ffffff22; border-radius: 11px; }
+.taskOverview { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+.taskOverview button { text-align: left; padding: 16px; cursor: pointer; min-width: 0; }
+.taskOverview button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.taskOverview button:focus-visible { outline: 3px dashed var(--text); outline-offset: 3px; }
+.taskOverview button > span { display: block; font-weight: 600; font-size: 13px; }
+.taskOverview button > strong { display: block; font-size: 30px; line-height: 1.2; margin-top: 8px; }
+.taskOverview button > svg { position: absolute; right: 14px; bottom: 16px; opacity: .8; }
+.taskToolbar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; align-items: center; margin: 20px 0 12px; }
+.taskSearch { display: flex; align-items: center; gap: 8px; padding: 0 12px; min-height: 42px; max-width: 100%; background: var(--card); border: 1px solid var(--border-soft); border-radius: 9px; }
+.taskSearch:focus-within { outline: 2px solid var(--accent); }
+.taskSearch input[type="search"] { width: min(195px,50vw); min-width: 0; color: var(--text); background: transparent; border: 0; box-shadow: none; padding: 7px 0; margin: 0; outline: 0; }
+.allocatedTasks table th { color: #fff; background: #263653; }
+.allocatedTasks tr:has(.taskDisclosure):hover, .allocatedTasks .taskSelected { background: var(--detail); }
+.taskState { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; background: var(--detail); color: var(--muted); }
+.taskState[data-group="Completed"] { color: var(--good-text); background: var(--mint); }
+.taskState[data-group="In progress"] { color: var(--accent); background: var(--selection); }
+@media(max-width: 760px) { .taskOverview { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; } .taskOverview button { padding: 12px; } }
+
+/* Shared signed-in page surfaces and record directories. */
+.app { --radius-card: 14px; --radius-control: 9px; }
+.app .content :is(.card,.settingsSection,.profileCard,.profileHeroCard,.codeRepoDetail,.codeRepoList,.chatShell,.dashboardRecords,.analyticsCard) { border-radius: var(--radius-card); }
+.app .content :is(.moduleTop,.toolbar,.profilePageIntro,.calendarHeader) { gap: 12px; align-items: center; flex-wrap: wrap; }
+.app .content :is(.moduleTop,.toolbar) > p { color: var(--muted); }
+.app .content :is(.tableWrap,.monitoringTableWrap,.codeTableWrap,.organizationTable) th { background: #263653!important; color: #fff!important; }
+.app .content :is(.tableWrap,.monitoringTableWrap,.codeTableWrap,.organizationTable) tbody tr:hover { background: var(--detail); }
+.app .content :is(button.primary,button.secondary,.createEmployeeButton) { border-radius: var(--radius-control); }
+.app .content :is(button,a,input,select,textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.recordDirectory { min-width: 0; container-type: inline-size; }
+.directorySubtitle,.directoryEmpty,.recordDirectory .taskToolbar > small { color: var(--muted); }
+.directorySubtitle { display: block; margin-top: 4px; }
+.directoryBadge,.directoryTable .statusBadge { display: inline-block; padding: 3px 9px; border-radius: 6px; background: var(--selection); color: var(--accent); font-size: 12px; font-weight: 600; }
+.directoryTable .taskDetails dl { margin-top: 0; }
+.directoryTable .taskDetails dd { overflow-wrap: anywhere; white-space: pre-line; }
+.directoryTable .taskDetails button { min-height: 44px; }
+.directoryEmpty { padding: 14px; margin: 0; }
+.recordDirectory .taskToolbar input { min-height: 40px; }
+@container (max-width: 700px) {
+  .recordDirectory .taskOverview { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 640px) {
+  .app .content :is(.moduleTop,.toolbar) { align-items: stretch; }
+  .app .content :is(.moduleTop,.toolbar) button { min-height: 44px; }
+  .app .recordList { overflow: visible; }
+  .app .content .recordList table { display: block; width: 100%; min-width: 0; }
+  .app .recordList thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .app .recordList tbody { display: block; }
+  .app .recordList tr { display: grid; min-width: 0; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  .app .content .recordList tbody td { display: grid; grid-template-columns: minmax(78px,32%) minmax(0,1fr); align-items: start; gap: 8px; width: auto; border: 0; white-space: normal; overflow-wrap: anywhere; padding: 5px 0!important; text-align: left; }
+  .app .recordList td::before { content: attr(data-label); text-transform: capitalize; color: var(--muted); font-size: 12px; }
+}
+
+/* Keep adjacent form actions aligned, including when labels wrap on phones. */
+.app :is(.profileEditActions,.securityActions,.portalModalActions,.modalActions,.portalModalFooter,.taskFormActions,.chatModalActions) {
+  display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap;
+}
+.app .taskFormActions { margin-top:16px; }
+.app :is(.profileEditActions,.securityActions,.portalModalActions,.modalActions,.portalModalFooter,.taskFormActions,.chatModalActions) > button {
+  box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center;
+  min-height:44px; height:auto; margin:0; padding:10px 16px; line-height:1.25; border-radius:9px;
+}
+.app > aside { --sidebar-panel:#25314c; }
+.app > aside .user > div:not(.avatar) { flex:1; min-width:0; overflow-wrap:anywhere; }
+.app > aside .user .logout { flex:none; white-space:nowrap; }
+body[data-theme="light"] .app > aside {
+  --text:#152944; --muted:#445874; --accent:#22459a; --selection:#dce7fc; --detail:#edf2f9;
+  --sidebar:#f9fbff; --sidebar-text:#1e3351; --sidebar-muted:#455a75; --sidebar-panel:#eef3fa;
+  --sidebar-hover:#e4ecf7; --sidebar-border:#d2ddeb; --sidebar-active:#dce7fc;
+  background:var(--sidebar); border-color:var(--sidebar-border);
+}
+body[data-theme="light"] .app > aside .navGroupTrigger {color:var(--sidebar-muted)!important;}
+body[data-theme="light"] .app > aside .navSubmenuItem {color:var(--sidebar-text)!important;}
+body[data-theme="light"] .app > aside .navSubmenuItem.active {background:var(--sidebar-active)!important;color:var(--accent)!important;box-shadow:inset 3px 0 var(--accent)!important;}
+body[data-theme="light"] .app > aside .user :is(b,small,.logout) {color:var(--sidebar-text);}
+body[data-theme="light"] .app > aside .user .avatar {background:var(--selection);color:var(--accent);}
+.app > aside :is(.logout,.navGroupTrigger,.navSubmenuItem):focus-visible {outline:2px solid var(--accent);outline-offset:-2px;}
+
+.app > main > header > .headerActions .notificationBell,.app > main > header > .headerActions .profileMenuTrigger {
+  box-sizing:border-box; width:40px; height:40px; min-width:40px; min-height:40px;
+  padding:0; display:inline-grid; place-items:center; flex:none; margin:0;
+}
+.app .headerActions .notificationBell {position:relative;overflow:visible;}
+.app .headerActions .notificationBadge {
+  top:-4px;right:-4px;min-width:17px;height:17px;padding:0 3px;box-sizing:border-box;
+  box-shadow:0 0 0 2px var(--header);pointer-events:none;
+}
+.app .headerActions .profileMenuTrigger {position:relative;border-radius:50%;overflow:hidden;}
+.app .profileMenuTrigger .topAvatarImage {position:absolute;inset:0;width:100%;height:100%;min-height:0;object-fit:cover;}
+.app .headerActions {column-gap:12px!important;}
+.resetReview {padding:16px;display:grid;gap:10px;overflow-wrap:anywhere;}
+.resetReview h3,.resetReview p {margin:0 0 8px;}
+.resetReview label,.resetRequestRow {display:grid;gap:6px;}
+.resetRequestRow {padding:12px 0;border-bottom:1px solid var(--border);}
+.resetReview input {width:100%;box-sizing:border-box;padding:9px;background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;}
+.resetInboxLink {margin:10px 16px;}
+

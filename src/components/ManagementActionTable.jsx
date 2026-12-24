@@ -46,8 +46,8 @@ function ManagementActionTable({ rows, fields, type, canManage, onStatusChange, 
 
   const processedStatus = "Approved";
   return (
-    <div className="card tableWrap"><table><thead><tr>{fields.map((field)=><th key={field}>{field.replaceAll("_"," ")}</th>)}{canManage&&<th>Actions</th>}</tr></thead>
-      <tbody>{rows.map((row,index)=>{const currentStatus=String(row.status||"").trim(); const isFinal=["Approved","Rejected"].includes(currentStatus); return <tr key={row.id||index}>{fields.map((field)=><td key={field}>{typeof row[field]==="boolean"?(row[field]?"Yes":"No"):String(row[field]??"–")}</td>)}{canManage&&<td>{isFinal?<span>{currentStatus}</span>:<div className="projectActions"><button type="button" className="primary smallAction" onClick={()=>onStatusChange(type,row.id,processedStatus)}>Approve</button><button type="button" className="secondary smallAction" onClick={()=>onStatusChange(type,row.id,"Rejected")}>Reject</button></div>}</td>}</tr>})}</tbody></table></div>
+    <div className="card tableWrap recordList"><table><thead><tr>{fields.map((field)=><th key={field}>{field.replaceAll("_"," ")}</th>)}{canManage&&<th>Actions</th>}</tr></thead>
+      <tbody>{rows.map((row,index)=>{const currentStatus=String(row.status||"").trim(); const isFinal=["Approved","Rejected"].includes(currentStatus); return <tr key={row.id||index}>{fields.map((field)=><td key={field} data-label={field.replaceAll("_"," ")}>{typeof row[field]==="boolean"?(row[field]?"Yes":"No"):String(row[field]??"–")}</td>)}{canManage&&<td data-label="Actions">{isFinal?<span>{currentStatus}</span>:<div className="projectActions"><button type="button" className="primary smallAction" onClick={()=>onStatusChange(type,row.id,processedStatus)}>Approve</button><button type="button" className="secondary smallAction" onClick={()=>onStatusChange(type,row.id,"Rejected")}>Reject</button></div>}</td>}</tr>})}</tbody></table></div>
   );
 }
 

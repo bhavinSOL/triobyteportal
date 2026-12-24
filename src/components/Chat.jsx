@@ -1,4 +1,5 @@
 import PortalIcon from "./PortalIcon";
+import "./ChatProfilePhoto.css";
 import LoadingRows from "./LoadingRows";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { io } from "socket.io-client";
@@ -8,7 +9,11 @@ import { hasPermission } from "../utils/navigation";
 const SOCKET_URL = API_BASE;
 
 function initials(name = "User") {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "U";
+  return String(name || "User").split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "U";
+}
+
+function avatar(name, photo) {
+  return photo ? <img className="chatAvatarImage" src={photo} alt="" /> : initials(name);
 }
 
 function formatTime(value) {
@@ -70,9 +75,17 @@ export default function Chat({ me, permissions }) {
     if (!chatMobile) setMobileChatView("conversation");
   }, [chatMobile]);
 
+  const directory = useMemo(() => new Map([...users, me].map(user => [String(user.id), user])), [users, me]);
+  const namedConversations = useMemo(() => conversations.map(item => {
+    const person = directory.get(String(item.other_user_id));
+    return item.conversation_type === "direct" && person
+      ? { ...item, other_user_name: person.full_name, other_photo: person.photo_url }
+      : item;
+  }), [conversations, directory]);
+
   const selectedConversation = useMemo(
-    () => conversations.find((item) => Number(item.id) === Number(selectedId)) || null,
-    [conversations, selectedId]
+    () => namedConversations.find((item) => Number(item.id) === Number(selectedId)) || null,
+    [namedConversations, selectedId]
   );
   selectedRef.current = selectedId;
 
@@ -193,6 +206,7 @@ export default function Chat({ me, permissions }) {
     });
     socketRef.current = socket;
 
+    socket.on("profile:updated", loadBase);
     socket.on("connect", () => {
       setSocketConnected(true);
       if (selectedRef.current) socket.emit("chat:join", selectedRef.current);
@@ -490,7 +504,7 @@ export default function Chat({ me, permissions }) {
   const filteredUsers = users.filter((user) =>
     !normalizedSearch || `${user.full_name} ${user.employee_id} ${user.email}`.toLowerCase().includes(normalizedSearch)
   );
-  const filteredConversations = conversations.filter((item) =>
+  const filteredConversations = namedConversations.filter((item) =>
     !normalizedSearch || `${item.other_user_name} ${item.other_employee_id} ${item.other_user_role}`.toLowerCase().includes(normalizedSearch)
   );
   const canDelete = hasPermission(permissions, "chat.delete_own");
@@ -525,7 +539,7 @@ export default function Chat({ me, permissions }) {
           {filteredConversations.map((item) => (
             <button key={item.id} className={`chatConversation ${Number(selectedId) === Number(item.id) ? "active" : ""}`} onClick={() => { setSelectedId(item.id); setMobileChatView("conversation"); }}>
               <span className={`chatAvatar ${item.conversation_type === "group" ? "group" : ""}`}>
-                {initials(item.other_user_name)}
+                {avatar(item.other_user_name, item.other_photo)}
               </span>
               <span className="chatConversationText">
                 <strong>{item.other_user_name}</strong>
@@ -548,7 +562,7 @@ export default function Chat({ me, permissions }) {
         <div className="chatUserList">
           {filteredUsers.map((user) => (
             <button key={user.id} className="chatUserRow" onClick={() => startConversation(user)}>
-              <span className="chatAvatar muted">{initials(user.full_name)}</span>
+              <span className="chatAvatar muted">{avatar(user.full_name, user.photo_url)}</span>
               <span><strong>{user.full_name}</strong><small>{user.employee_id} · {user.role}</small></span>
             </button>
           ))}
@@ -569,7 +583,7 @@ export default function Chat({ me, permissions }) {
                 <PortalIcon name="Back" />
               </button>
               <span className={`chatAvatar ${selectedConversation.conversation_type === "group" ? "group" : ""}`}>
-                {initials(selectedConversation.other_user_name)}
+                {avatar(selectedConversation.other_user_name, selectedConversation.other_photo)}
               </span>
               <div className="chatHeaderIdentity">
                 <h3>{selectedConversation.other_user_name}</h3>
@@ -599,7 +613,7 @@ export default function Chat({ me, permissions }) {
                     {showDay && <div className="chatDayDivider"><span>{formatDay(message.created_at)}</span></div>}
                     <div className={`chatMessageRow ${own ? "own" : ""}`}>
                       <div className="chatBubble">
-                        {!own && <strong>{message.sender_name}</strong>}
+                        {!own && <strong>{directory.get(String(message.sender_id))?.full_name || message.sender_name}</strong>}
                         {message.message_type === "code" ? (
                           <pre className="chatCodeBlock"><code>{message.body || ""}</code></pre>
                         ) : message.message_type === "file" ? (
@@ -684,7 +698,7 @@ export default function Chat({ me, permissions }) {
                     checked={selectedMembers.includes(Number(user.id))}
                     onChange={() => toggleGroupMember(user.id)}
                   />
-                  <span className="chatAvatar muted">{initials(user.full_name)}</span>
+                  <span className="chatAvatar muted">{avatar(user.full_name, user.photo_url)}</span>
                   <span>
                     <strong>{user.full_name}</strong>
                     <small>{user.employee_id} · {user.role}</small>
@@ -744,9 +758,9 @@ export default function Chat({ me, permissions }) {
 
                 return (
                   <div className="chatGroupMemberRow" key={member.id}>
-                    <span className="chatAvatar muted">{initials(member.full_name)}</span>
+                    <span className="chatAvatar muted">{avatar(directory.get(String(member.id))?.full_name || member.full_name, directory.get(String(member.id))?.photo_url)}</span>
                     <span className="chatGroupMemberText">
-                      <strong>{member.full_name}</strong>
+                      <strong>{directory.get(String(member.id))?.full_name || member.full_name}</strong>
                       <small>{member.employee_id} · {member.role}{member.is_admin ? " · Group admin" : ""}</small>
                     </span>
                     {canRemove && (

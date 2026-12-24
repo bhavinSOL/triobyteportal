@@ -82,6 +82,7 @@ async function send(path, options, token) {
       `Request failed (${response.status})`
     );
     error.status = response.status;
+    error.code = data.code;
     if (token && response.status === 401 && path.startsWith("/api/") && getToken() === token) {
       clearToken();
       window.dispatchEvent(new Event("tb-session-ended"));
